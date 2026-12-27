@@ -2,6 +2,8 @@
 
 # 纸鹤排版 · PaperCrane
 
+[![GitHub Pages 自动部署](https://github.com/Listen010/PaperCrane/actions/workflows/pages.yml/badge.svg?branch=main&event=push)](https://github.com/Listen010/PaperCrane/actions/workflows/pages.yml)　每次更新 `main`，测试通过后[自动发布在线版](docs/部署与维护.md#github-pages-自动发布)。
+
 一套可自托管的微信公众号图文编辑器。把文稿粘贴进来，确认分段与版式，再把带样式的正文复制到公众号。没有内置付费墙、水印或用户跟踪。核心排版、模板制作和发稿包导出都可以在本机使用。
 
 **[下载最新版](https://github.com/Listen010/PaperCrane/releases/latest)** · [快速开始](docs/快速开始.md) · [从来稿到交稿](docs/从来稿到交稿.md) · [按文配图与授权](docs/文章配图.md) · [联网找图](docs/联网找图.md) · [国内热榜与编辑日历](docs/每日灵感.md) · [模板和素材更新](docs/素材与模板.md) · [部署、模型与微信接口](docs/部署与维护.md) · [产品参考与取舍](docs/参考与取舍.md) · [Apache-2.0](LICENSE)
