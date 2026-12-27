@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
 
-// Offline packaging only. These are the official Node.js v24.24.0 release
+// These are the official Node.js v24.24.0 release
 // hashes from the signed https://nodejs.org/dist/v24.24.0/SHASUMS256.txt.
 // Update the version and hashes together after verifying the release signature.
 const version = 'v24.24.0'
@@ -16,12 +16,16 @@ const hashes = {
   'linux-x64': 'dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937',
   'linux-arm64': 'b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8',
 }
+export function officialArchive(target) {
+  if (!Object.hasOwn(hashes, target)) throw Error('不支持的便携平台')
+  const file = 'node-' + version + '-' + target + (target.startsWith('win-') ? '.zip' : '.tar.gz')
+  return { file, version, url: 'https://nodejs.org/dist/' + version + '/' + file, sha256: hashes[target] }
+}
+
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 export async function portable(path) {
   const name = basename(path)
-  const target = Object.keys(hashes).find(
-    (k) => name === 'node-' + version + '-' + k + (k.startsWith('win-') ? '.zip' : '.tar.gz'),
-  )
+  const target = Object.keys(hashes).find((k) => name === officialArchive(k).file)
   if (!target) throw Error('仅接受 Node.js ' + version + ' 的官方 darwin、linux .tar.gz 或 win .zip 归档。')
   const info = await stat(path)
   if (!info.isFile() || info.size > 100 * 1024 * 1024) throw Error('运行环境归档异常')
@@ -51,7 +55,7 @@ export async function portable(path) {
     name: 'Node.js',
     version,
     target,
-    url: 'https://nodejs.org/dist/' + version + '/' + name,
+    url: officialArchive(target).url,
     archiveSha256: hashes[target],
     executable,
     executableSha256: sha(exe),

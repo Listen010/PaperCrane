@@ -1,0 +1,124 @@
+// Run the extracted package outside the checkout so missing files cannot
+// quietly resolve through the repository's node_modules directory.
+import assert from 'node:assert/strict'
+import { spawn, execFileSync } from 'node:child_process'
+import { randomUUID, createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { officialArchive } from '../portable.mjs'
+import { platforms, version } from './model.mjs'
+
+const target = process.argv[2]
+const number = version(process.env.RELEASE_TAG)
+const generic = target === 'common'
+const win = process.platform === 'win32'
+const prefix = 'PaperCrane-' + number + (generic ? '' : '-' + platforms[target])
+const tmp = process.env.RUNNER_TEMP
+const archive = join(tmp, 'packages', prefix + '.zip')
+const scratch = mkdtempSync(join(tmp, 'papercrane-smoke-'))
+const root = join(scratch, prefix)
+const file = (path) => readFileSync(join(root, path))
+try {
+  if (win) execFileSync('tar.exe', ['-xf', archive, '-C', scratch])
+  else if (process.platform === 'darwin') execFileSync('ditto', ['-x', '-k', archive, scratch])
+  else execFileSync('unzip', ['-q', archive, '-d', scratch])
+  assert.equal(JSON.parse(file('package.json')).version, number)
+  for (const file of ['.env', 'data', 'node_modules']) assert.ok(!existsSync(join(root, file)))
+  assert.ok(file('dist/THIRD_PARTY_NOTICES.txt').length)
+  if (!generic) {
+    assert.ok(file('启动说明.txt').toString().includes(number))
+    const source = JSON.parse(file('runtime/SOURCE.json'))
+    const pinned = officialArchive(target)
+    assert.equal(source.target, target)
+    assert.equal(source.url, pinned.url)
+    assert.equal(source.archiveSha256, pinned.sha256)
+    assert.equal(createHash('sha256').update(file(source.executable)).digest('hex'), source.executableSha256)
+    assert.ok(file('runtime/LICENSE').length)
+    const info = execFileSync(
+      join(root, source.executable),
+      ['-p', "[process.platform,process.arch,process.version].join(' ')"],
+      { encoding: 'utf8' },
+    ).trim()
+    const [os, arch] = target.split('-')
+    assert.equal(info, [win ? 'win32' : os, arch, pinned.version].join(' '))
+    assert.equal(process.platform, os === 'win' ? 'win32' : os)
+    if (process.env.RUNNER_ARCH) assert.equal(process.env.RUNNER_ARCH.toLowerCase(), arch)
+    console.log('Bundled Node.js', info)
+  }
+  const id = randomUUID()
+  const draft = {
+    id,
+    title: '打包回归测试',
+    author: '纸鹤',
+    date: '',
+    rev: 0,
+    settings: { accent: '#996525' },
+    body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '读写草稿' }] }] },
+  }
+  await exercise(true)
+  await exercise(false)
+  console.log(prefix, '启动、首页、版本号、草稿保存及重启恢复通过')
+  async function exercise(write) {
+    const socket = createServer().listen(0, '127.0.0.1')
+    await once(socket, 'listening')
+    const port = socket.address().port
+    await new Promise((done) => socket.close(done))
+    const base = 'http://127.0.0.1:' + port
+    const command = win ? 'cmd.exe' : process.platform === 'darwin' ? './start.command' : './start.sh'
+    const env = {
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      PAPERCRANE_NO_OPEN: '1',
+      PAPERCRANE_OFFLINE: '1',
+      DATA_DIR: join(scratch, 'data'),
+    }
+    for (const k of ['PATH', 'HOME', 'SystemRoot', 'ComSpec', 'USERPROFILE', 'LANG', 'TEMP', 'TMP', 'TMPDIR'])
+      if (process.env[k]) env[k] = process.env[k]
+    const child = spawn(command, win ? ['/d', '/c', 'start.cmd'] : [], {
+      cwd: root,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    })
+    const closed = once(child, 'exit')
+    try {
+      let status
+      for (let i = 0; i < 120; i++) {
+        assert.equal(child.exitCode, null, '启动器提前退出')
+        status = await fetch(base + '/api/status', { signal: AbortSignal.timeout(1000) })
+          .then((r) => r.json())
+          .catch(() => null)
+        if (status) break
+        await delay(150)
+      }
+      assert.equal(status?.papercrane, 1)
+      assert.equal(status.version, number)
+      const html = await (await fetch(base)).text()
+      assert.match(html, /纸鹤排版/)
+      const js = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+      assert.ok(js && (await fetch(base + js)).ok)
+      const url = base + '/api/drafts/' + id
+      if (write) {
+        const saved = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Papercrane': '1' },
+          body: JSON.stringify(draft),
+        })
+        assert.equal(saved.status, 200, await saved.text())
+      }
+      const data = await (await fetch(url)).json()
+      assert.equal(data.title, draft.title)
+      assert.equal(data.body.content[0].content[0].text, '读写草稿')
+    } finally {
+      if (child.pid && child.exitCode === null) {
+        if (win) execFileSync('taskkill.exe', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' })
+        else child.kill('SIGTERM')
+      }
+      await closed
+    }
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+}

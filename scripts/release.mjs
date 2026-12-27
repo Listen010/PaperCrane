@@ -145,6 +145,9 @@ put(
   ),
 )
 await mkdir(dest, { recursive: true })
-const bytes = zipSync(files)
+const bytes = zipSync(
+  files,
+  process.env.SOURCE_DATE_EPOCH ? { mtime: Number(process.env.SOURCE_DATE_EPOCH) * 1000 } : {},
+)
 await writeFile(join(dest, prefix + '.zip'), bytes)
 console.log(createHash('sha256').update(bytes).digest('hex') + '  ' + prefix + '.zip')

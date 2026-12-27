@@ -117,7 +117,10 @@ await add(
   'index.html',
   page.replace('@@CATALOG@@', () => json),
 )
-const zip = zipSync(files)
+const zip = zipSync(
+  files,
+  process.env.SOURCE_DATE_EPOCH ? { mtime: Number(process.env.SOURCE_DATE_EPOCH) * 1000 } : {},
+)
 await mkdir(destination, { recursive: true })
 await writeFile(join(destination, prefix + '.zip'), zip)
 console.log(prefix + '.zip · ' + index.length + ' 张 · ' + (zip.length / 1024 / 1024).toFixed(1) + ' MiB')

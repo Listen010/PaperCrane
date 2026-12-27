@@ -14,7 +14,8 @@
 
 打开编辑器，点 **导入**，粘贴文稿，选择 **排版并新建**，预览后点 **复制到公众号**。按稿联网找图、调用大模型和同步微信草稿箱需要自托管版，详见[版本对照](#选择运行方式)。
 
-[首个公开版 v1.5.3](https://github.com/Listen010/PaperCrane/releases/tag/v1.5.3) 提供以下下载。日常写稿只需选一份运行包。完整安装文件和 [SHA-256 校验清单](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/SHA256SUMS.txt) 都在发布页。
+<!-- papercrane-downloads:start -->
+[正式版 v1.5.3](https://github.com/Listen010/PaperCrane/releases/tag/v1.5.3) 提供以下下载。日常写稿只需选一份运行包。下载后可用 [SHA-256 校验清单](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/SHA256SUMS.txt) 核对文件。
 
 | 用途 | 下载 |
 |---|---|
@@ -22,8 +23,9 @@
 | macOS | [Apple 芯片便携包](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-macOS-arm64.zip) · [Intel 芯片便携包](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-macOS-x64.zip) |
 | Linux 电脑或服务器 | [x64 便携包](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-linux-x64.zip) · [ARM64 便携包](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-linux-arm64.zip) |
 | 已安装 Node.js 24 及以上 | [通用运行包](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3.zip) |
-| 只需浏览器本地存稿，已有静态网站 | [静态站点](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-static.zip)，解压后通过 HTTP(S) 从站点根目录访问 |
+| 已有静态网站 | [静态站点](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-static.zip)，解压后通过 HTTP(S) 提供访问 |
 | 先看看配图和许可 | [离线配图样册](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/PaperCrane-1.5.3-gallery.zip)，解压后打开 `index.html` |
+<!-- papercrane-downloads:end -->
 
 **只想直接使用**，选择对应系统的便携包，完整解压到可写目录，macOS 双击 `start.command`，Windows 双击 `start.cmd`，Linux 在该目录执行 `sh start.sh`。便携包内含 Node.js，无须安装软件包。默认浏览器打开本机工作区。
 
@@ -135,6 +137,8 @@ npm start
 自托管版采用单工作区设计，拥有同一工作区访问权限的人都能访问、修改、删除其中的文章和共享包。只适合个人或互相信任的编辑小组。面向公众提供无账号体验时，建议部署静态版，让不同访客的文稿留在各自浏览器里。清除浏览器数据前请导出备份。
 
 ## 开发
+
+维护者向 GitHub 推送新的 `v主版本.次版本.修订号` 标签后，工作流会构建六个便携包、通用包、静态版和离线样册，验证后发布并更新上方下载区。[发布与演练指南](docs/版本发布.md) · [查看运行记录](https://github.com/Listen010/PaperCrane/actions/workflows/release.yml)
 
 ```sh
 npm ci
