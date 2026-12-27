@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { github, releases } from './github.mjs'
 import { compare, stableTags, updateReadme, version } from './model.mjs'
 import { planDispatch, planSummary, request } from './dispatch.mjs'
+import { currentMain } from './main.mjs'
 
 const {
   GITHUB_REPOSITORY: repo,
@@ -20,9 +21,10 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 let tag = prepared
 if (!tag) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-  const tags = stableTags(await releases(github(repo, GH_TOKEN)))
+  const api = github(repo, GH_TOKEN)
+  const tags = stableTags(await releases(api))
   let plan
-  if (event === 'push') {
+  if (event === 'push' && ref.startsWith('refs/tags/')) {
     tag = ref.replace(/^refs\/tags\//, '')
     version(tag)
     if (ref !== 'refs/tags/' + tag || git('rev-parse', ref + '^{commit}') !== git('rev-parse', 'HEAD'))
@@ -32,10 +34,15 @@ if (!tag) {
     plan = { tag, previous: tags.find((t) => compare(t, tag) < 0) || '', mode: 'tag' }
   } else {
     const req = request(process.env, JSON.parse(readFileSync(eventPath, 'utf8')))
+    if (req.fromMain && git('rev-parse', 'HEAD') !== process.env.TESTED_SHA)
+      throw Error('检出的提交与已测试的提交不一致')
     const refs = req.publish
       ? git('tag', '--list', 'v*', '--format=%(objecttype)%09%(refname:strip=2)%09%(contents:subject)')
       : ''
-    plan = planDispatch(req, tags, pkg.version, refs)
+    plan =
+      req.fromMain && !(await currentMain(api, process.env.TESTED_SHA))
+        ? { tag: '', previous: tags[0] || '', mode: 'superseded' }
+        : planDispatch(req, tags, pkg.version, refs)
     tag = plan.tag
     if (summary) appendFileSync(summary, planSummary(req, plan, pkg.version, repo))
   }

@@ -7,6 +7,7 @@ import { checksums, fingerprint, inventory } from './manifest.mjs'
 import { candidate, compare, stableTags, updateReadme, version } from './model.mjs'
 import { checkOwner, ensureTag, request } from './dispatch.mjs'
 import { auto, recheck } from './history.mjs'
+import { superseded } from './main.mjs'
 
 export async function publish(api, { repo, tag, sha, body, files, automatic }) {
   version(tag)
@@ -44,7 +45,8 @@ export async function publish(api, { repo, tag, sha, body, files, automatic }) {
   if (release && (release.prerelease || !release.body?.includes(marker)))
     throw Error('同名版本已存在，不会覆盖')
   await readme() // Validate the managed region before any public change.
-  if (automatic) await ensureTag(api, { tag, sha, release, highest, automatic })
+  if (automatic && (await ensureTag(api, { tag, sha, release, highest, automatic })) === 'superseded')
+    return null
   await checkTag()
   if (!release) {
     release = await api('/releases', {
@@ -111,14 +113,15 @@ export async function publish(api, { repo, tag, sha, body, files, automatic }) {
 export function allowPublish(env, event, fallback, history) {
   const { GITHUB_EVENT_NAME: name, GITHUB_REF: ref, RELEASE_TAG: tag } = env
   version(tag)
-  if (name === 'workflow_dispatch') {
+  if (name === 'workflow_dispatch' || (name === 'push' && ref === 'refs/heads/main')) {
     const req = request(env, event)
     if (!req.publish) throw Error('演练没有发布权限')
+    if (req.fromMain && env.RELEASE_MODE !== 'main') throw Error('没有通过 main 全自动发布检查')
     const previous = env.PREVIOUS_TAG
     if (typeof previous !== 'string') throw Error('缺少基准版本')
     if (req.bump === auto) recheck(env, fallback, history)
     else if (tag !== candidate(previous, fallback, req.bump)) throw Error('目标版本不符合本次选定的升级幅度')
-    return { runId: req.runId, previous }
+    return { runId: req.runId, previous, ...(req.fromMain && { fromMain: true }) }
   }
   if (
     name !== 'push' ||
@@ -151,10 +154,10 @@ if (import.meta.main) {
   files.push({ name: 'SHA256SUMS.txt', path: sums, ...(await fingerprint(sums)) })
   const body = readFileSync(join(temp, 'plan', 'RELEASE_NOTES.md'), 'utf8')
   const url = await publish(github(repo, GH_TOKEN), { repo, tag, sha, body, files, automatic })
-  console.log(url)
+  console.log(url || superseded)
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      '## [' + tag + ' 已发布](' + url + ')\n\n已核验十个附件和 README 下载区。\n',
+      url ? '## [' + tag + ' 已发布](' + url + ')\n\n已核验十个附件和 README 下载区。\n' : superseded + '\n',
     )
 }

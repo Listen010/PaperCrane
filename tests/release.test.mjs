@@ -17,6 +17,7 @@ import {
 import { checksums, inventory } from '../scripts/distribute/manifest.mjs'
 import { allowPublish, publish } from '../scripts/distribute/publish.mjs'
 import { planDispatch, planSummary, request } from '../scripts/distribute/dispatch.mjs'
+import { currentMain, mainMode } from '../scripts/distribute/main.mjs'
 import { officialArchive } from '../scripts/portable.mjs'
 
 const repo = 'owner/PaperCrane',
@@ -71,6 +72,95 @@ const main = {
 }
 const selected = { ref: 'main', inputs: { bump: '大版本 (major)', publish: 'true', version: '' } }
 const automatic = allowPublish(main, selected)
+
+const pushEnv = {
+  ...main,
+  GITHUB_EVENT_NAME: 'push',
+  GITHUB_SHA: sha,
+  GITHUB_REPOSITORY: repo,
+  GITHUB_WORKFLOW_REF: repo + '/.github/workflows/pages.yml@refs/heads/main',
+  GITHUB_ACTOR: 'maintainer',
+  PAPERCRANE_AUTO_RELEASE: 'true',
+  MAIN_MODE: 'publish',
+  TESTED_SHA: sha,
+  RELEASE_MODE: 'main',
+  RELEASE_BASE: 'a'.repeat(40),
+}
+const event = {
+  ref: 'refs/heads/main',
+  after: sha,
+  head_commit: { id: sha, message: 'feat!: replace the old draft format' },
+  created: false,
+  forced: false,
+  deleted: false,
+}
+const history = {
+  base: pushEnv.RELEASE_BASE,
+  head: sha,
+  commits: [{ sha, subject: event.head_commit.message }],
+}
+
+test('main release is off unless the exact repository switch is set for a real update', () => {
+  for (const setting of [undefined, '', 'false', '0', '1', 'on', 'True', 'true ', 'preview ', 'publish']) {
+    const env = { ...pushEnv, PAPERCRANE_AUTO_RELEASE: setting }
+    assert.equal(mainMode(env, event), 'off')
+    assert.throws(() => allowPublish(env, event, '1.5.3', history))
+  }
+  for (const change of [
+    { ref: 'refs/heads/other' },
+    { after: 'e'.repeat(40) },
+    { created: true },
+    { forced: true },
+    { deleted: true },
+    { head_commit: null },
+    { head_commit: { id: 'b'.repeat(40) } },
+    { head_commit: { id: sha, message: 'docs: refresh PaperCrane downloads for v1.5.3\n' } },
+  ]) {
+    const invalid = { ...event, ...change }
+    assert.equal(mainMode(pushEnv, invalid), 'off')
+    assert.throws(() => allowPublish(pushEnv, invalid, '1.5.3', history))
+  }
+  assert.equal(mainMode({ ...pushEnv, GITHUB_ACTOR: 'github-actions[bot]' }, event), 'off')
+})
+
+test('main preview always infers the version, without permission to publish or override the tag', () => {
+  const env = { ...pushEnv, PAPERCRANE_AUTO_RELEASE: 'preview', MAIN_MODE: 'preview' }
+  const extra = { ...event, inputs: { version: 'v5.0.0', publish: true, bump: '修订版本 (patch)' } }
+  assert.equal(mainMode(env, extra), 'preview')
+  const req = request(env, extra)
+  assert.equal(req.publish, false)
+  const result = planDispatch(req, [previous], '1.5.3', '', () => history)
+  assert.equal(result.tag, tag)
+  assert.equal(result.mode, 'preview')
+  assert.throws(() => allowPublish(env, extra, '1.5.3', history), /演练/)
+  assert.throws(() => allowPublish({ ...env, MAIN_MODE: 'publish' }, extra, '1.5.3', history))
+  assert.equal(
+    planDispatch(req, [previous], '1.5.3', '', () => ({ ...history, commits: [] })).mode,
+    'unchanged',
+  )
+})
+
+test('main publication revalidates the tested SHA, caller, switch, selected mode, base and inferred version', () => {
+  for (const change of [
+    { GITHUB_EVENT_NAME: 'pull_request' },
+    { GITHUB_REF: 'refs/heads/work' },
+    { GITHUB_WORKFLOW_REF: 'another' },
+    { GITHUB_RUN_ID: '' },
+    { GITHUB_ACTOR: 'github-actions[bot]' },
+    { TESTED_SHA: undefined },
+    { TESTED_SHA: 'b'.repeat(40) },
+    { MAIN_MODE: 'preview' },
+    { MAIN_MODE: undefined },
+    { RELEASE_MODE: 'automatic' },
+    { RELEASE_MODE: 'preview' },
+    { RELEASE_BASE: '' },
+    { RELEASE_TAG: 'v1.5.4' },
+    { GITHUB_SHA: 'e'.repeat(40) },
+  ]) {
+    assert.throws(() => allowPublish({ ...pushEnv, ...change }, event, '1.5.3', history))
+  }
+  assert.throws(() => allowPublish(pushEnv, event, '1.5.3', { ...history, commits: [] }))
+})
 
 test('the three choices compute numeric upgrades, with a read-only preview by default', () => {
   const releases = stableTags([
@@ -180,6 +270,7 @@ function remote({ createTag = false } = {}) {
   const api = async (path, { method = 'GET', json, file } = {}) => {
     if (method !== 'GET') state.ops.push(method + ' ' + path)
     if (path === '/git/ref/heads/main') return { object: { type: 'commit', sha: state.head } }
+    if (path === '/commits/' + state.head) return state.tip || { sha: state.head }
     if (path === '/git/matching-refs/tags/' + tag)
       return [{ ref: 'refs/tags/' + tag + '-rc.1' }, ...(state.tag ? [{ ref: 'refs/tags/' + tag }] : [])]
     if (path === '/git/tags' && method === 'POST') {
@@ -250,6 +341,60 @@ function remote({ createTag = false } = {}) {
   }
   return { state, api }
 }
+
+test('tested main push uses one annotated tag and publishes once, while superseded pushes make no writes', async () => {
+  assert.equal(mainMode(pushEnv, event), 'publish')
+  const result = planDispatch(request(pushEnv, event), [previous], '1.5.3', '', () => history)
+  assert.equal(result.mode, 'main')
+  assert.equal(result.tag, tag)
+  const intent = allowPublish(pushEnv, event, '1.5.3', history)
+  assert.deepEqual(intent, { runId: '1234', previous, fromMain: true })
+  const { state, api } = remote({ createTag: true })
+  const cmd = { ...plan, automatic: intent }
+  state.head = 'f'.repeat(40)
+  assert.equal(await publish(api, cmd), null)
+  assert.deepEqual(state.ops, [])
+  state.head = sha
+  assert.equal(await publish(api, cmd), 'https://github.com/' + repo + '/releases/tag/' + tag)
+  assert.equal(state.tag, sha)
+  assert.deepEqual(state.ops.slice(0, 3), ['POST /git/tags', 'POST /git/refs', 'POST /releases'])
+  assert.equal(state.release.assets.length, 10)
+  assert.equal(state.release.draft, false)
+  assert.equal(state.rev, 1)
+  assert.ok(state.readme.includes('/download/' + tag + '/'))
+  state.head = 'e'.repeat(40)
+  await publish(api, cmd)
+  assert.equal(state.ops.length, 15)
+})
+
+test('a preceding release refreshing only README on top of a tested push cannot hide that push', async () => {
+  const { api, state } = remote({ createTag: true })
+  state.head = 'f'.repeat(40)
+  const tip = {
+    sha: state.head,
+    parents: [{ sha }],
+    committer: { login: 'github-actions[bot]' },
+    files: [{ filename: 'README.md', status: 'modified' }],
+    commit: { message: 'docs: refresh PaperCrane downloads for v1.5.3' },
+  }
+  for (const extra of [
+    { parents: [{ sha: 'c'.repeat(40) }] },
+    { parents: [{ sha }, { sha }] },
+    { committer: { login: 'someone' } },
+    { files: [...tip.files, { filename: 'script.mjs' }] },
+    { files: [{ filename: 'README.md', status: 'renamed' }] },
+    { commit: { message: 'other change' } },
+  ]) {
+    state.tip = { ...tip, ...extra }
+    assert.equal(await currentMain(api, sha), false)
+  }
+  state.tip = tip
+  assert.equal(await currentMain(api, sha), true)
+  assert.equal(await currentMain(api, sha, false), false)
+  await publish(api, { ...plan, automatic: allowPublish(pushEnv, event, '1.5.3', history) })
+  assert.equal(state.tag, sha)
+  assert.equal(state.rev, 1)
+})
 
 test('publish checks all ten uploads before going live, then updates the current README once', async () => {
   const { state, api } = remote()

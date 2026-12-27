@@ -1,9 +1,11 @@
 import { candidate, compare, levels, version } from './model.mjs'
 import { auto, decide, decisionReport, readHistory } from './history.mjs'
+import { currentMain, mainRequest, superseded } from './main.mjs'
 
 // Read GitHub's original event in both the read-only build and the isolated
 // publisher. An artifact or a job output alone can never opt in to publishing.
 export function request(env, event) {
+  if (env.GITHUB_EVENT_NAME === 'push') return mainRequest(env, event)
   const { inputs = {} } = event
   const publish = inputs.publish === 'true' || inputs.publish === true
   const bump = inputs.bump ?? (publish ? undefined : levels[2])
@@ -49,10 +51,12 @@ export function planDispatch(req, stable, fallback, tagLines = '', history = rea
       throw Error('标签 ' + tag + ' 已存在，请检查之前的发布记录。不会移动或覆盖已有标签')
     if (tag !== candidate(previous, fallback, selected)) throw Error('本次运行的版本与升级幅度不匹配')
   }
-  return { tag, previous, mode: publish ? 'automatic' : 'preview', ...(decision && { decision }) }
+  const mode = !publish ? 'preview' : req.fromMain ? 'main' : 'automatic'
+  return { tag, previous, mode, ...(decision && { decision }) }
 }
 
 export function planSummary(req, plan, fallback, repo) {
+  if (plan.mode === 'superseded') return superseded + '\n'
   const base = plan.previous || 'v' + fallback
   const selected = plan.decision?.bump || req.bump
   const report = plan.decision ? decisionReport(plan.decision, repo, base, plan.tag) : ''
@@ -91,9 +95,10 @@ export async function ensureTag(api, { tag, sha, release, highest, automatic }) 
   const refs = await api('/git/matching-refs/tags/' + tag)
   if (refs.some((item) => item.ref === ref)) return
   if (release) throw Error('关联的版本标签已丢失，不会重建')
-  const main = await api('/git/ref/heads/main')
-  if (main.object.type !== 'commit' || main.object.sha !== sha)
+  if (!(await currentMain(api, sha, Boolean(automatic.fromMain)))) {
+    if (automatic.fromMain) return 'superseded'
     throw Error('main 已更新，请从最新的 main 重新运行')
+  }
   const message = tagSubject(tag, runId)
   const object = await api('/git/tags', {
     method: 'POST',

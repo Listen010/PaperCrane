@@ -13,6 +13,9 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+    outputs:
+      release_mode: ${{ steps.release.outputs.mode }}
+      tested_sha: ${{ steps.release.outputs.tested_sha }}
     env:
       TZ: Asia/Shanghai
     steps:
@@ -43,6 +46,30 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist-static
+      - name: 检查 main 全自动发布开关
+        id: release
+        env:
+          PAPERCRANE_AUTO_RELEASE: ${{ vars.PAPERCRANE_AUTO_RELEASE }}
+        run: node scripts/distribute/main.mjs
+
+  release:
+    name: main 版本发布
+    needs: build
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.build.result == 'success' && needs.build.outputs.tested_sha == github.sha &&
+      ((vars.PAPERCRANE_AUTO_RELEASE == 'preview' && needs.build.outputs.release_mode == 'preview') ||
+       (vars.PAPERCRANE_AUTO_RELEASE == 'true' && needs.build.outputs.release_mode == 'publish'))
+    # The called workflow only grants write access to its final publish job.
+    permissions:
+      contents: write
+    concurrency:
+      group: papercrane-main-release
+      cancel-in-progress: false
+    uses: ./.github/workflows/release.yml
+    with:
+      tested_sha: ${{ needs.build.outputs.tested_sha }}
+      main_mode: ${{ needs.build.outputs.release_mode }}
 
   deploy:
     name: 发布到 GitHub Pages
@@ -70,6 +97,16 @@ jobs:
         run: |
           latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
           test -n "$latest"
+          # Only the publisher's README refresh can follow a tested push
+          # without starting a new run. Keep this in sync with currentMain().
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$latest" --jq '
+              if .committer.login == "github-actions[bot]" and (.parents | length) == 1
+                 and (.files | length) == 1 and .files[0].filename == "README.md"
+                 and .files[0].status == "modified"
+                 and (.commit.message | test("^docs: refresh PaperCrane downloads for v[0-9]+[.][0-9]+[.][0-9]+$"))
+              then .parents[0].sha else .sha end')
+          fi
           if [[ "$latest" == "$GITHUB_SHA" ]]; then
             echo 'current=true' >> "$GITHUB_OUTPUT"
           else

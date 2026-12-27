@@ -2,6 +2,14 @@ name: PaperCrane Release
 run-name: ${{ github.event_name == 'push' && github.ref_name || format('{0} · {1}', inputs.publish && '正式发布' || '演练（不发布）', inputs.version || inputs.bump) }}
 
 on:
+  workflow_call:
+    inputs:
+      tested_sha:
+        required: true
+        type: string
+      main_mode:
+        required: true
+        type: string
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
@@ -36,7 +44,12 @@ permissions:
 jobs:
   plan:
     name: 根据发布记录和提交历史确定版本
-    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted && !github.event.forced)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && !github.event.deleted && !github.event.forced &&
+       ((github.ref_type == 'tag' && github.event.created) ||
+        (github.ref == 'refs/heads/main' && inputs.tested_sha == github.sha &&
+         (inputs.main_mode == 'preview' || inputs.main_mode == 'publish'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -58,6 +71,9 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          PAPERCRANE_AUTO_RELEASE: ${{ vars.PAPERCRANE_AUTO_RELEASE }}
+          TESTED_SHA: ${{ inputs.tested_sha }}
+          MAIN_MODE: ${{ inputs.main_mode }}
         run: node scripts/distribute/prepare.mjs
 
   build:
@@ -213,14 +229,18 @@ jobs:
   publish:
     name: 核验标签、发布 Release 并更新下载链接
     needs: [plan, verify]
-    # GITHUB_TOKEN-created tags do not start a second push workflow. Both
-    # entry points finish here, under the same lock, after all checks pass.
+    # All entry points finish here, under the same lock, after all checks pass.
     if: >-
       (github.event_name == 'push' && github.ref_type == 'tag' &&
        github.event.created && !github.event.deleted && !github.event.forced &&
        needs.plan.outputs.mode == 'tag') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-       inputs.publish == true && inputs.version == '' && needs.plan.outputs.mode == 'automatic')
+       inputs.publish == true && inputs.version == '' && needs.plan.outputs.mode == 'automatic') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+       !github.event.created && !github.event.deleted && !github.event.forced &&
+       github.event.after == github.sha && inputs.tested_sha == github.sha &&
+       vars.PAPERCRANE_AUTO_RELEASE == 'true' && inputs.main_mode == 'publish' &&
+       needs.plan.outputs.mode == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -250,6 +270,10 @@ jobs:
       - name: 创建或核对标签、上传草稿、逐项核验后公开并更新 README
         env:
           GH_TOKEN: ${{ github.token }}
+          PAPERCRANE_AUTO_RELEASE: ${{ vars.PAPERCRANE_AUTO_RELEASE }}
+          TESTED_SHA: ${{ inputs.tested_sha }}
+          MAIN_MODE: ${{ inputs.main_mode }}
+          RELEASE_MODE: ${{ needs.plan.outputs.mode }}
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
           PREVIOUS_TAG: ${{ needs.plan.outputs.previous }}
           RELEASE_BASE: ${{ needs.plan.outputs.base }}
