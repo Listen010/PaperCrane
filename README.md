@@ -138,6 +138,8 @@ npm start
 
 ## 开发
 
+**[main 全自动发布](docs/版本发布.md#main-全自动发布)默认关闭。** 将仓库变量 `PAPERCRANE_AUTO_RELEASE` 设为 `preview`，下次更新 `main` 就会自动演练。改为 `true` 后，每次更新通过测试，工作流就会自动判断版本、验证九个包、打标签、发布 Release 并更新下载区。删除变量即可关闭，不影响在线版部署。
+
 维护者可在 [PaperCrane Release](https://github.com/Listen010/PaperCrane/actions/workflows/release.yml) 点击 **Run workflow**，选择 `main` 和「自动判断 (auto)」。工作流会根据上次正式版以来的提交计算版本号，并在 **Summary** 列出依据。也可以手选修订、小版本或大版本。默认只演练，勾选「正式发布」才会在九个包全部通过检查后创建标签、发布 Release 并更新上方下载区。[发布与演练指南](docs/版本发布.md)
 
 ```sh
