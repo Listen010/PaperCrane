@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>纸鹤配图样册</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --accent: #3e4ed9;
+        --fg: #202635;
+        --muted: #566279;
+        --hair: #dce0ea;
+        --paper: #f7f8fb;
+        font:
+          15px/1.56 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--fg);
+        background: var(--paper);
+      }
+      body {
+        margin: 0;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      button:disabled {
+        cursor: default;
+        color: var(--muted);
+        opacity: 0.55;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #b7bfff;
+        outline-offset: 3px;
+      }
+      .wrap {
+        width: min(94%, 1460px);
+        margin: auto;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--hair);
+      }
+      .mast,
+      .brand,
+      .top,
+      .stat,
+      .row,
+      .line,
+      .foot,
+      .links,
+      .tools,
+      .pills {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .top,
+      .mast,
+      .row,
+      .foot {
+        justify-content: space-between;
+      }
+      .brand {
+        gap: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      .brand svg {
+        width: 31px;
+        height: 31px;
+      }
+      .mast {
+        padding: 19px 0;
+        border-bottom: 1px solid #edf0f6;
+      }
+      .version {
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: 0.4px;
+        color: var(--muted);
+      }
+      .mast a {
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 550;
+      }
+      .top {
+        padding: 29px 0 28px;
+      }
+      .top p,
+      .row,
+      .tip,
+      .foot,
+      small {
+        color: var(--muted);
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.2;
+        letter-spacing: 1.6px;
+        margin-bottom: 10px;
+      }
+      .stat {
+        gap: 0;
+      }
+      .stat div {
+        padding: 0 24px;
+        border-left: 1px solid var(--hair);
+        display: grid;
+        gap: 6px;
+      }
+      .stat div:last-child {
+        padding-right: 6px;
+      }
+      .stat strong {
+        font-size: 29px;
+        line-height: 1;
+        font-weight: 620;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .stat small {
+        white-space: nowrap;
+      }
+      .tools {
+        gap: 12px;
+        padding-bottom: 17px;
+        flex-wrap: wrap;
+      }
+      .tabs {
+        display: flex;
+        border: 1px solid var(--hair);
+        background: var(--paper);
+        padding: 3px;
+        border-radius: 11px;
+      }
+      .tabs button {
+        font-weight: 550;
+        padding: 6px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .tabs [aria-pressed='true'] {
+        background: var(--accent);
+        color: white;
+      }
+      select,
+      input {
+        background: white;
+        border: 1px solid var(--hair);
+        height: 42px;
+        border-radius: 9px;
+        padding: 0 12px;
+        font-size: 14px;
+      }
+      input[type='search'] {
+        flex: 1;
+        min-width: 218px;
+      }
+      select {
+        max-width: 100%;
+      }
+      .pills {
+        gap: 9px;
+        flex-wrap: wrap;
+        padding-bottom: 20px;
+      }
+      .pills button {
+        font-size: 13px;
+        border-radius: 55px;
+        padding: 5px 13px;
+        color: var(--muted);
+        background: #f3f5f9;
+      }
+      .pills [aria-pressed='true'],
+      .pills button:hover {
+        background: #e7eafe;
+        color: #3441bd;
+      }
+      .row {
+        margin: 21px 0 15px;
+        font-size: 14px;
+      }
+      .row b {
+        color: var(--fg);
+      }
+      .row button {
+        color: var(--accent);
+      }
+      #grid {
+        display: grid;
+        gap: 19px;
+        grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
+      }
+      .tile {
+        display: block;
+        text-align: left;
+        min-width: 0;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #e1e4ec;
+        transition: box-shadow 0.16s;
+      }
+      .tile:hover {
+        box-shadow: 0 5px 19px #17214516;
+      }
+      .tile img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1.69;
+        object-fit: cover;
+        background: #e7e9f3;
+      }
+      .line {
+        justify-content: space-between;
+        gap: 4px;
+        padding: 12px 14px 0;
+      }
+      .line b {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        font-size: 16px;
+      }
+      .tile small {
+        display: block;
+        font-size: 13px;
+        padding: 4px 14px 14px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .badge {
+        flex: none;
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 11px;
+        color: #536177;
+        background: #eff2f8;
+      }
+      .badge.free {
+        background: #e3f4ef;
+        color: #186e5b;
+      }
+      #more,
+      .primary {
+        padding: 10px 19px;
+        background: var(--accent);
+        color: white;
+        border-radius: 8px;
+        font-weight: 550;
+      }
+      #more:not([hidden]) {
+        display: block;
+        margin: 30px auto;
+      }
+      #nothing {
+        padding: 5rem 0;
+        text-align: center;
+        font-size: 16px;
+        color: var(--muted);
+      }
+      .foot {
+        margin: 28px auto;
+        padding: 21px 0;
+        border-top: 1px solid var(--hair);
+        font-size: 13px;
+        flex-wrap: wrap;
+      }
+      dialog {
+        border: 0;
+        border-radius: 17px;
+        width: min(1100px, 95vw);
+        padding: 0;
+        max-height: 93dvh;
+        color: var(--fg);
+      }
+      dialog::backdrop {
+        background: #10193496;
+      }
+      dialog .mast {
+        padding: 12px 20px;
+        background: white;
+        position: sticky;
+        top: 0;
+      }
+      dialog .mast button {
+        font-size: 15px;
+        padding: 4px 10px;
+      }
+      .inside {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+      }
+      .viewer {
+        display: grid;
+        place-items: center;
+        min-height: 350px;
+        background: #162033;
+      }
+      .viewer img {
+        display: block;
+        max-width: 100%;
+        max-height: 74vh;
+        object-fit: contain;
+      }
+      .side {
+        padding: 23px;
+        min-width: 0;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.4;
+        margin: 8px 0;
+      }
+      #tags {
+        font-size: 13px;
+        margin: 12px 0;
+        color: var(--muted);
+      }
+      #credit {
+        font-size: 13px;
+        background: #f0f3f8;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        border-radius: 10px;
+        padding: 13px;
+        margin: 10px 0;
+      }
+      .links {
+        font-size: 13px;
+        flex-wrap: wrap;
+        gap: 11px;
+      }
+      .tip {
+        font-size: 13px;
+        line-height: 1.65;
+        margin: 15px 0;
+      }
+      .primary {
+        padding: 9px 15px;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      #copy {
+        padding: 7px 0;
+        color: var(--accent);
+      }
+      #msg {
+        color: #13765e;
+        font-size: 13px;
+        min-height: 1.6em;
+        margin-top: 6px;
+      }
+      html:has(dialog[open]) {
+        overflow: hidden;
+      }
+      @media (max-width: 920px) {
+        .stat div {
+          padding: 0 11px;
+        }
+        .stat strong {
+          font-size: 22px;
+        }
+        .top {
+          align-items: start;
+          flex-direction: column;
+          gap: 20px;
+        }
+        .stat div:first-child {
+          border: 0;
+          padding-left: 0;
+        }
+        .inside {
+          grid-template-columns: 1fr;
+        }
+        .viewer {
+          min-height: 174px;
+        }
+        .viewer img {
+          max-height: 43dvh;
+        }
+        .tools {
+          gap: 7px;
+        }
+        .tools input {
+          order: 1;
+          flex-basis: 100%;
+        }
+        .tabs {
+          margin-right: auto;
+        }
+        #grid {
+          grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        }
+      }
+      @media (max-width: 580px) {
+        h1 {
+          font-size: 26px;
+        }
+        .wrap {
+          width: 92%;
+        }
+        .top {
+          padding: 21px 0 17px;
+        }
+        .top p {
+          font-size: 13px;
+        }
+        .stat {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .stat div {
+          border: 0;
+          padding: 0;
+          gap: 3px;
+        }
+        .stat strong {
+          font-size: 20px;
+        }
+        .stat small {
+          font-size: 11px;
+        }
+        .mast {
+          padding: 12px 0;
+        }
+        .version {
+          display: none;
+        }
+        .tools select {
+          width: calc(50% - 4px);
+          font-size: 13px;
+          padding: 0 6px;
+        }
+        .tabs {
+          width: 100%;
+        }
+        .tabs button {
+          flex: auto;
+        }
+        #grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+        }
+        .line {
+          padding: 9px 8px 0;
+          align-items: start;
+          flex-direction: column;
+          gap: 5px;
+        }
+        .line b {
+          font-size: 14px;
+          width: 100%;
+        }
+        .tile small {
+          padding: 5px 8px 11px;
+          font-size: 11px;
+        }
+        .pills {
+          gap: 5px;
+          padding-bottom: 13px;
+        }
+        .pills button {
+          font-size: 12px;
+          padding: 5px 8px;
+        }
+        .side {
+          padding: 15px;
+        }
+        .row {
+          margin: 15px 0 11px;
+          font-size: 13px;
+        }
+        dialog .mast {
+          padding: 8px 10px;
+        }
+        dialog .mast button {
+          padding: 3px 6px;
+        }
+        .mast .links {
+          gap: 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="mast">
+          <div class="brand">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path fill="#4053db" d="M1 6L18 17L38 4L32 20L20 34L14 22L5 25L10 18Z" />
+              <path fill="#8d9bf7" d="M1 6L26 26L11 20ZM17 21L38 4L22 27Z" />
+              <path fill="white" d="M13 20L28 13L17 23Z" /></svg
+            >纸鹤排版 <span id="edition" class="version"></span>
+          </div>
+          <a href="#note">查看授权说明 ↓</a>
+        </div>
+        <div class="top">
+          <section>
+            <h1>公众号配图样册</h1>
+            <p>按题材挑选图片，点开查看大图、作者与商用条件。</p>
+          </section>
+          <div class="stat" id="stat"></div>
+        </div>
+        <div class="tools">
+          <div id="medium" class="tabs" aria-label="画面类别"></div>
+          <input
+            type="search"
+            id="search"
+            aria-label="搜索作品"
+            placeholder="搜题材、作者或作品名，比如火锅、芯片、樱花"
+          />
+          <select aria-label="来源" id="source">
+            <option value="">全部来源</option>
+            <option value="cn">国内社区</option>
+          </select>
+          <select id="license" aria-label="使用许可">
+            <option value="">全部许可</option>
+            <option value="simple">无需署名</option>
+            <option value="CC0">仅 CC0</option>
+            <option value="by">CC BY</option>
+            <option value="sa">CC BY-SA</option>
+          </select>
+        </div>
+        <div class="pills" id="topics" aria-label="题材"></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row">
+        <p aria-live="polite" id="count"></p>
+        <button id="reset">重置筛选</button>
+      </div>
+      <div id="grid"></div>
+      <div id="nothing" hidden>没有符合条件的作品，可精简搜索词或重置筛选。</div>
+      <button id="more" hidden>查看更多</button>
+    </main>
+    <footer class="foot wrap" id="note">
+      <p>
+        允许商业使用。CC BY、CC BY-SA
+        作品需保留署名、来源、许可与改动说明，改编图遵守相应许可。肖像、商标等权利另行核对。
+      </p>
+      <div class="links">
+        <a href="editorial/CREDITS.txt" target="_blank" rel="noreferrer">摄影与插画清单</a
+        ><a href="open/CREDITS.txt" target="_blank" rel="noreferrer">自然与馆藏清单</a
+        ><a href="NOTICE" target="_blank" rel="noreferrer">绘图说明</a>
+      </div>
+    </footer>
+    <dialog id="detail" aria-labelledby="title">
+      <div class="mast">
+        <div class="links">
+          <button id="prev">← 上一张</button><span id="pos"></span><button id="next">下一张 →</button>
+        </div>
+        <button id="close">关闭 ×</button>
+      </div>
+      <div class="inside">
+        <div class="viewer"><img id="photo" alt="" /></div>
+        <div class="side">
+          <span class="badge" id="kind"></span>
+          <h2 id="title"></h2>
+          <div class="links">
+            <a id="origin" target="_blank" rel="noreferrer"></a
+            ><a id="terms" target="_blank" rel="noreferrer"></a>
+          </div>
+          <p id="tags"></p>
+          <div id="credit"></div>
+          <p id="tip" class="tip"></p>
+          <div class="links">
+            <a class="primary" id="download" download>保存图片</a><button id="copy">复制署名与许可</button
+            ><a id="creditFile" download>保存说明</a>
+          </div>
+          <div role="status" id="msg"></div>
+        </div>
+      </div>
+    </dialog>
+    <script id="catalog" type="application/json">
+      @@CATALOG@@
+    </script>
+    <script>
+      'use strict'
+      const get = (id) => document.getElementById(id)
+      const put = (tag, value, cls) => {
+        const el = document.createElement(tag)
+        if (value !== undefined) el.textContent = value
+        if (cls) el.className = cls
+        return el
+      }
+      const { items, topics, version } = JSON.parse(get('catalog').textContent)
+      const domestic = (v) => v.provider === 'aosc' || v.provider === 'kylin'
+      const simple = (v) => v.provider === 'studio' || v.license === 'CC0'
+      const norm = (v) => v.normalize('NFKC').trim().toLowerCase()
+      get('edition').textContent = 'PaperCrane  /  ' + version
+      for (const [n, label] of [
+        [items.length, '张作品'],
+        [items.filter((v) => v.kind === '摄影').length, '张摄影'],
+        [items.filter((v) => v.kind !== '摄影').length, '幅插画与绘画'],
+        [items.filter(domestic).length, '张国内社区作品'],
+      ]) {
+        const el = put('div')
+        el.append(put('strong', n), put('small', label))
+        get('stat').append(el)
+      }
+      for (const [k, name] of new Map(items.map((i) => [i.provider, i.origin])))
+        get('source').add(new Option(name, k))
+      let kind = '',
+        topic = '',
+        shown = 0,
+        selected = [],
+        index = 0
+      const batch = 40
+      const tabs = (id, values, choose) => {
+        for (const title of values) {
+          const btn = put('button', title)
+          btn.onclick = () => {
+            choose(title === values[0] ? '' : title)
+            show()
+          }
+          get(id).append(btn)
+        }
+      }
+      tabs('medium', ['全部', '摄影', '插画与绘画'], (v) => (kind = v))
+      tabs('topics', ['所有题材', ...topics], (v) => (topic = v))
+      function show() {
+        const [q, source, license] = ['search', 'source', 'license'].map((k) => norm(get(k).value))
+        for (const [key, v] of [
+          ['medium', kind],
+          ['topics', topic],
+        ]) {
+          const buttons = get(key).children
+          for (const b of buttons) b.setAttribute('aria-pressed', v ? b.textContent === v : b === buttons[0])
+        }
+        const terms = q.split(/\s+/).filter(Boolean)
+        selected = items.filter((v) => {
+          if ((kind && v.kind !== kind) || (topic && !v.topics.includes(topic))) return false
+          if (source && (source === 'cn' ? !domestic(v) : source !== v.provider)) return false
+          if (
+            (license === 'simple' && !simple(v)) ||
+            (license === 'cc0' && v.license !== 'CC0') ||
+            (license === 'by' && !v.license.startsWith('CC-BY-4')) ||
+            (license === 'sa' && !v.license.includes('BY-SA'))
+          )
+            return false
+          if (!terms.length) return true
+          const hay = norm([v.label, v.maker, v.origin, ...v.tags, ...v.topics].join(' '))
+          return terms.every((key) => hay.includes(key))
+        })
+        get('grid').replaceChildren()
+        get('nothing').hidden = selected.length > 0
+        shown = 0
+        addPage()
+      }
+      function addPage() {
+        for (const v of selected.slice(shown, shown + batch)) {
+          const i = shown++,
+            e = put('button', undefined, 'tile'),
+            img = put('img')
+          e.type = 'button'
+          e.onclick = () => inspect(i)
+          img.loading = 'lazy'
+          img.decoding = 'async'
+          img.alt = ''
+          img.src = v.thumb
+          const line = put('span', undefined, 'line')
+          const note =
+            v.provider === 'studio'
+              ? '免署名'
+              : v.license === 'CC0'
+                ? 'CC0'
+                : v.license.replace('CC-', 'CC ').replace(/-(\d)/, ' $1')
+          line.append(put('b', v.label), put('span', note, 'badge' + (simple(v) ? ' free' : '')))
+          e.append(img, line, put('small', v.kind + ' · ' + v.origin))
+          get('grid').append(e)
+        }
+        get('count').replaceChildren(
+          put('b', selected.length + ' 张可选'),
+          document.createTextNode('　已显示 ' + shown + ' 张'),
+        )
+        get('more').hidden = shown >= selected.length
+        get('more').textContent = '再看 ' + Math.min(selected.length - shown, batch) + ' 张'
+      }
+      function inspect(i) {
+        if (i < 0 || i >= selected.length) return
+        index = i
+        const v = selected[i]
+        get('photo').src = v.drawing || v.file
+        get('photo').alt = v.label
+        get('title').textContent = v.label
+        get('pos').textContent = i + 1 + ' / ' + selected.length
+        get('kind').textContent = v.kind
+        get('origin').textContent = v.origin + ' ↗'
+        get('origin').href = v.link
+        get('terms').textContent = v.license + ' ↗'
+        get('terms').href = v.terms
+        get('credit').textContent = v.credit + '\n许可记录日期 ' + v.date
+        get('tags').textContent = v.tags.slice(0, 11).join(' · ')
+        get('tip').textContent = simple(v)
+          ? '本图可免费用于商业图文，无需另行署名。请核对肖像、商标等权利。'
+          : '商业使用请保留署名、来源、许可和实际改动说明。' +
+            (v.license.includes('BY-SA') ? '分享改编图时需遵守相同方式共享要求。' : '') +
+            '请核对肖像、商标等权利。'
+        const name = v.label.replace(/[\\/:*?"<>|]/g, '-')
+        const action = get('download')
+        action.href = v.file
+        action.rel = 'noreferrer'
+        action.target = '_blank'
+        action.onclick = null
+        // Local file URLs are opaque origins in several browsers, so direct
+        // JPG links open the real file. No file access permission is needed.
+        if (!v.drawing && location.protocol === 'file:') {
+          action.removeAttribute('download')
+          action.textContent = '打开 JPG 原图'
+        } else {
+          action.download = name + '.jpg'
+          action.textContent = '保存 JPG'
+        }
+        if (v.drawing)
+          action.onclick = (e) => {
+            e.preventDefault()
+            const img = get('photo')
+            if (!img.complete || !img.naturalWidth) {
+              get('msg').textContent = '图片正在加载，请稍后再试'
+              return
+            }
+            const canvas = put('canvas')
+            canvas.width = 1440
+            canvas.height = 864
+            const ctx = canvas.getContext('2d')
+            ctx.drawImage(img, 0, 0, 1440, 864)
+            const link = put('a')
+            link.href = canvas.toDataURL('image/jpeg', 0.93)
+            link.download = action.download
+            link.click()
+          }
+        get('creditFile').href =
+          'data:text/plain;charset=utf-8,' + encodeURIComponent(get('credit').textContent)
+        get('creditFile').download = name + '-许可.txt'
+        get('msg').textContent = ''
+        get('prev').disabled = i === 0
+        get('next').disabled = i === selected.length - 1
+        if (!get('detail').open) get('detail').showModal()
+        get('detail').scrollTop = 0
+      }
+      get('search').oninput = show
+      get('license').onchange = show
+      get('source').onchange = show
+      get('more').onclick = addPage
+      get('reset').onclick = () => {
+        get('source').value = get('license').value = get('search').value = kind = topic = ''
+        show()
+      }
+      get('next').onclick = () => inspect(index + 1)
+      get('prev').onclick = () => inspect(index - 1)
+      get('close').onclick = () => get('detail').close()
+      get('detail').onkeydown = (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault()
+          inspect(index + (e.key === 'ArrowRight' ? 1 : -1))
+        }
+      }
+      get('copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(get('credit').textContent)
+          get('msg').textContent = '署名和许可已复制'
+        } catch {
+          const selection = window.getSelection(),
+            range = document.createRange()
+          range.selectNodeContents(get('credit'))
+          selection.removeAllRanges()
+          selection.addRange(range)
+          get('msg').textContent = '已选中说明，请使用系统复制命令'
+        }
+      }
+      show()
+    </script>
+  </body>
+</html>

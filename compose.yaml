@@ -1,0 +1,36 @@
+services:
+  papercrane:
+    build:
+      context: .
+      args:
+        PAPERCRANE_NPM_REGISTRY: "${PAPERCRANE_NPM_REGISTRY:-https://registry.npmjs.org}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-4396}:4396"
+    environment:
+      PAPERCRANE_PASSWORD: "${PAPERCRANE_PASSWORD:?请在 .env 中设置至少 12 位的工作区密码}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      PAPERCRANE_REVIEW_LINKS: "${PAPERCRANE_REVIEW_LINKS:-1}"
+      PAPERCRANE_OFFLINE: "${PAPERCRANE_OFFLINE:-0}"
+      PAPERCRANE_CHINA_ONLY: "${PAPERCRANE_CHINA_ONLY:-0}"
+      PAPERCRANE_WEB_PHOTOS: "${PAPERCRANE_WEB_PHOTOS:-1}"
+      PAPERCRANE_KYLIN_AUTO: "${PAPERCRANE_KYLIN_AUTO:-1}"
+      PAPERCRANE_HOT_BACKUP: "${PAPERCRANE_HOT_BACKUP:-1}"
+      PAPERCRANE_CONTACT: "${PAPERCRANE_CONTACT:-}"
+      AI_BASE_URL: "${AI_BASE_URL:-}"
+      AI_MODEL: "${AI_MODEL:-}"
+      AI_API_KEY: "${AI_API_KEY:-}"
+      AI_JSON_MODE: "${AI_JSON_MODE:-0}"
+      AI_ALLOW_HTTP: "${AI_ALLOW_HTTP:-0}"
+      WECHAT_APP_ID: "${WECHAT_APP_ID:-}"
+      WECHAT_APP_SECRET: "${WECHAT_APP_SECRET:-}"
+      WECHAT_ACCOUNT_NAME: "${WECHAT_ACCOUNT_NAME:-}"
+    volumes:
+      - articles:/app/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  articles:

@@ -1,0 +1,51 @@
+PaperCrane · 纸鹤排版
+Copyright 2026 PaperCrane contributors.
+
+This distribution contains original editor code, layout definitions, training examples
+and sample articles. The demonstration illustrations in public/art were generated
+for this project with OpenAI's image generator.
+
+Third-party components retain their respective notices and license terms.
+See THIRD_PARTY_NOTICES.txt in the application build. Additional packs and
+user-imported works retain the terms provided by their authors.
+
+The 43 photographs and artworks under public/open (open/ in the built site)
+were individually marked CC0 by their sources. See open/CREDITS.txt
+(public/open/CREDITS.txt in the source tree) for item links, makers and dates.
+The CC0 dedication and attribution records are independent of the Apache-2.0
+license on PaperCrane code. No endorsement by the sources is implied.
+
+The additional photographs and illustrations in public/editorial (editorial/
+in the built site) are by the individual contributors listed in
+editorial/CREDITS.txt. Each image retains the license specified there.
+The reduced, converted, and, where applicable, adapted images under CC BY-SA
+remain under the same version of that license. Consult the per-work authors,
+titles, source links, changes and license links before redistributing images.
+
+The 40 editorial scene photographs in editorial/SCENES.json were marked
+CC0 individually. The records link back to WordPress Photo Directory
+and Wikimedia Commons. Optional searches can add new third-party works
+to the local database. Each of those works retains its own CC0 or
+CC BY 4.0 terms. For Servier Medical Art, retain the requested credit and
+license link. Rights in people and trademarks may require separate clearance.
+
+The original scene drawing code in src/inspiration/ (scenes.ts, paint.ts,
+lifestyle.ts, occasions.ts and dailyScenes.ts) is distributed under Apache-2.0. The contributors also permit use, modification and publication
+of the images produced by these original scene recipes in personal or commercial
+articles at no charge and without separate attribution. This permission covers
+only the original scene images, not third-party photographs or glyphs.
+
+The local illustration renderer uses selected glyphs from ByteDance IconPark
+(@icon-park/svg 1.4.2, Apache License 2.0) and TDesign Icons by Tencent
+(tdesign-icons-svg 0.4.8, MIT, Copyright (c) 2021-present TDesign).
+PaperCrane contributors selected, normalized, recolored, arranged and rasterized
+these glyphs. The original licenses are included in graphics/LICENSES.txt
+(public/graphics/LICENSES.txt in the source tree). Rights in third-party marks
+remain with their respective holders.
+
+The domestic editorial index is supplied by douyinhuo.cn and optionally by
+UApiPro for self-hosted workspaces. Index entries are not part of this distribution.
+PaperCrane is independent from the providers and the platforms they index.
+Optional international signals use Wikimedia Analytics pageview statistics,
+Hacker News via Algolia and, in self-hosted deployments, Google Trends.
+Source and date information is displayed alongside the relevant topic.

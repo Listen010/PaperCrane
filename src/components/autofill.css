@@ -1,0 +1,180 @@
+.brief-card {
+  display: grid;
+  grid-template-columns: minmax(95px, 36%) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+}
+.brief-card > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.brief-card img,
+.brief-card > div > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  object-fit: cover;
+  aspect-ratio: 2.35;
+  box-shadow: 0 0 0 1px #1624420c;
+  border-radius: 5px;
+  background: white;
+}
+.brief-card .mini-link {
+  font-size: 12px;
+  padding: 0;
+  display: inline-flex;
+  gap: 4px;
+  height: auto;
+  align-items: center;
+  color: var(--accent);
+}
+.brief-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  color: var(--ink);
+}
+.brief-card small {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.brief-card > .error-text {
+  grid-column: 1/-1;
+}
+.auto-brief {
+  display: grid;
+  gap: 11px;
+  background: #f6f5ff;
+  border: 1px solid #eae7fc;
+  padding: 11px 12px;
+  border-radius: 9px;
+  margin: 16px 0 0;
+}
+.auto-brief > label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--accent);
+  cursor: pointer;
+}
+.auto-brief > label b {
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.auto-brief > label .switch {
+  flex: none;
+}
+.auto-brief > label small {
+  color: #626578;
+  font-size: 12px;
+}
+.auto-brief > p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+  color: var(--muted);
+}
+.batch-dialog .version-preview > .brief-card {
+  background: #f8f8fb;
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 460px) {
+  .auto-brief {
+    padding: 9px;
+  }
+  .auto-brief > label {
+    gap: 4px;
+  }
+  .auto-brief > label small {
+    font-size: 11px;
+  }
+  .auto-brief > label svg {
+    display: none;
+  }
+  .brief-card p {
+    font-size: 12px;
+  }
+}
+.quick-trials {
+  margin-top: 24px;
+}
+.quick-trials p {
+  margin: 4px 0 11px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.quick-trials > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-trials button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 9px;
+  background: #fff;
+}
+.quick-trials button:hover,
+.quick-trials button:focus-visible {
+  border-color: var(--accent);
+  background: var(--active);
+}
+.quick-trials img {
+  width: 100%;
+  aspect-ratio: 1.9;
+  object-fit: cover;
+  margin-bottom: 3px;
+}
+.quick-trials b,
+.quick-trials small {
+  padding-inline: 9px;
+}
+.quick-trials b {
+  font-weight: 600;
+  font-size: 13px;
+}
+.quick-trials small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.reset-trial {
+  margin-top: 9px;
+}
+@media (max-width: 430px) {
+  .quick-trials > div {
+    gap: 5px;
+  }
+  .quick-trials b,
+  .quick-trials small {
+    padding-inline: 5px;
+  }
+  .quick-trials b {
+    font-size: 12px;
+  }
+}
+.brief-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  align-items: center;
+}

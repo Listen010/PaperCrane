@@ -1,0 +1,137 @@
+.images-entries {
+  gap: 5px;
+  margin-top: 9px;
+}
+.images-entries > button {
+  padding: 9px 11px;
+  min-height: 36px;
+}
+.images-entries .images-launch,
+.images-entries .graphics-launch {
+  background: #f7f8fb;
+  color: #34394d;
+  font-weight: 500;
+}
+.images-entries .images-launch small,
+.images-entries .graphics-launch small {
+  color: #71788b;
+}
+.photo-search-entry {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dcdef4;
+  background: linear-gradient(135deg, #fafaff, #f3f6fe);
+  border-radius: 10px;
+}
+.photo-search-entry:hover {
+  border-color: #c3c4f4;
+}
+.web-photos-launch {
+  display: block;
+  color: #494190;
+  font-size: 13px;
+  text-align: left;
+  font-weight: 600;
+  padding: 10px;
+  width: 100%;
+}
+.web-photos-launch:hover {
+  color: var(--accent-dark);
+  background: #eeedff;
+}
+.photo-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.photo-entry-head small {
+  margin-left: auto;
+  font-weight: 400;
+  color: #66658f;
+  font-size: 12px;
+}
+.photo-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28%, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+.photo-strip > span {
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  height: 58px;
+  background: #dee5f2;
+}
+.photo-strip img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-strip b {
+  position: absolute;
+  inset: auto 0 0;
+  font-size: 11px;
+  padding: 14px 5px 5px;
+  background: linear-gradient(transparent, #070d1eab);
+  color: white;
+  line-height: 1.2;
+  font-weight: 500;
+  text-shadow: 0 1px 2px #1115259c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.photo-autosave {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 0 11px 10px;
+  color: #646a83;
+}
+.photo-autosave label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #363c58;
+  cursor: pointer;
+  font-weight: 500;
+}
+.photo-autosave input {
+  width: 25px;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  border-radius: 9px;
+  background: #bcc3d7;
+  padding: 2px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.photo-autosave input:before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  box-shadow: 0 1px 3px #17184d22;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.photo-autosave input:checked {
+  background: var(--accent);
+}
+.photo-autosave input:checked:before {
+  transform: translateX(11px);
+}
+.photo-autosave p {
+  margin: 0;
+  line-height: 1.4;
+  font-size: 11.5px;
+  flex-basis: 100%;
+}

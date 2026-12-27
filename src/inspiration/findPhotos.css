@@ -1,0 +1,571 @@
+.find-panel,
+.find-offline,
+.find-inline,
+.find-empty {
+  font-size: 13px;
+  color: #525970;
+  line-height: 1.6;
+}
+.find-panel,
+.find-offline {
+  background: white;
+  border: 1px solid #e4e5ee;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 4px 0 14px;
+}
+.find-panel header,
+.find-panel header span,
+.find-auto,
+.find-offline,
+.scene-tokens,
+.find-controls,
+.scene-choices > div,
+.find-inline > div,
+.stored-stats,
+.find-result,
+.stored-info a,
+.stored-info > button,
+.scene-choices label,
+.stored-stats label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.find-panel header {
+  color: var(--ink);
+  line-height: 22px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.find-panel header span {
+  font-size: 15px;
+  font-weight: 640;
+  gap: 7px;
+}
+.find-panel header svg,
+.find-inline svg,
+.find-empty svg {
+  color: var(--accent-dark);
+}
+.find-panel p {
+  margin: 0;
+  font-size: 12px;
+  color: #6f7585;
+}
+.find-auto {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  gap: 6px;
+}
+.scene-tokens,
+.scene-choices > div,
+.find-controls,
+.find-inline > div,
+.stored-stats,
+.find-result {
+  flex-wrap: wrap;
+}
+.scene-tokens {
+  margin: 0 0 12px;
+  gap: 7px;
+}
+.scene-chosen,
+.scene-add,
+.scene-choices button {
+  min-height: 30px;
+  border-radius: 7px;
+  padding: 3px 10px;
+  gap: 6px;
+  background: #f1f3f7;
+  color: #505465;
+  font-size: 13px;
+}
+.scene-chosen,
+.scene-choices button[aria-pressed='true'],
+.stored-stats button[aria-pressed='true'] {
+  background: var(--active);
+  color: var(--accent-dark);
+  font-weight: 560;
+}
+.scene-chosen svg {
+  opacity: 0.75;
+}
+.scene-add {
+  background: white;
+  border: 1px dashed #c3c6d4;
+}
+.scene-tokens button:hover,
+.scene-choices button:not(:disabled):hover,
+.stored-stats button:hover {
+  background: var(--active);
+  color: var(--accent-dark);
+}
+.find-reset,
+.scene-choices .find-clear {
+  background: none;
+  color: var(--accent-dark);
+  font-size: 12px;
+  margin-left: auto;
+  padding: 3px;
+}
+.scene-choices {
+  background: #f8f9fc;
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.scene-choices > div:first-child {
+  margin-bottom: 8px;
+  gap: 3px;
+}
+.scene-choices > div:nth-child(2) {
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 142px;
+}
+.scene-choices label,
+.stored-stats label {
+  flex: 1;
+  max-width: 215px;
+  min-width: 125px;
+  padding: 0 8px;
+  border: 1px solid #dfe1eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #777e91;
+  gap: 4px;
+}
+.scene-choices label:focus-within,
+.stored-stats label:focus-within {
+  border-color: var(--accent);
+}
+.scene-choices input[type='search'],
+.stored-stats input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  box-shadow: none;
+  outline: none;
+  padding: 3px;
+  height: 30px;
+  border: none;
+  font-size: 12px;
+  background: transparent;
+}
+.scene-choices button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.scene-choices > div:first-child button:not([aria-pressed='true']) {
+  background: transparent;
+}
+.scene-choices > div:nth-child(2) button:not([aria-pressed='true']) {
+  background: white;
+  border: 1px solid #e8e9ef;
+}
+.scene-choices button:disabled {
+  opacity: 0.44;
+}
+.find-controls {
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.find-controls select {
+  width: auto;
+  border-radius: 8px;
+  border: 1px solid #dfe1eb;
+  padding: 5px 26px 5px 9px;
+  height: 35px;
+  font-size: 13px;
+  appearance: auto;
+  color: var(--ink);
+  background: #fff;
+}
+.find-controls .primary {
+  padding: 0 17px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.find-panel .find-privacy {
+  margin-top: 10px;
+  color: #686f80;
+  line-height: 1.65;
+}
+.find-result {
+  justify-content: space-between;
+  color: var(--accent-dark);
+  font-size: 12px;
+  background: var(--soft);
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin-top: 10px;
+}
+.find-result button,
+.find-inline button,
+.find-offline button {
+  color: var(--accent-dark);
+  font-weight: 570;
+  white-space: nowrap;
+  gap: 4px;
+  font-size: 12px;
+}
+.find-inline {
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  margin: 0 0 12px;
+}
+.find-inline > div {
+  gap: 8px;
+  line-height: 21px;
+}
+.find-inline strong {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 590;
+}
+.find-inline span {
+  font-size: 12px;
+  color: #6e7486;
+  flex: 1;
+  min-width: min(120px, 100%);
+}
+.find-inline button {
+  padding: 5px 8px;
+  background: var(--active);
+  border-radius: 6px;
+}
+.find-inline button + button {
+  background: transparent;
+}
+.find-inline.compact {
+  margin: 7px 0 4px;
+  padding: 7px 9px;
+}
+.find-inline.compact > div {
+  gap: 5px 7px;
+}
+.find-inline.compact span {
+  font-size: 11px;
+}
+.find-inline.compact small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+.find-inline.compact strong {
+  font-size: 12px;
+}
+.stored-stats {
+  font-size: 12px;
+  color: #747a8b;
+  gap: 7px;
+  margin: 10px 0;
+}
+.stored-stats b {
+  font-size: 13px;
+  color: #40465a;
+  font-weight: 590;
+}
+.stored-stats label {
+  margin-left: auto;
+  max-width: 170px;
+}
+.stored-stats button {
+  padding: 5px 8px;
+  border-radius: 6px;
+  min-height: 30px;
+  color: #565d71;
+}
+.stored-info {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.stored-info p {
+  color: #72798a;
+  margin: 0 0 4px;
+}
+.stored-info a,
+.stored-info > button {
+  font-size: 12px;
+  gap: 6px;
+  line-height: 22px;
+  padding: 2px 0;
+  color: var(--accent-dark);
+}
+.stored-info a:hover {
+  text-decoration: underline;
+}
+.stored-info > button {
+  color: #71788a;
+}
+.stored-info > button:not(:disabled):hover,
+.stored-info > span {
+  color: #ad394c;
+}
+.stored-info > div {
+  background: #fff1ed;
+  border-radius: 7px;
+  padding: 8px;
+  margin: 8px 0;
+  color: #753d36;
+}
+.stored-info > div span {
+  display: block;
+  margin-bottom: 6px;
+}
+.stored-info > div button {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: white;
+  margin-right: 8px;
+}
+.stored-info > div button + button {
+  background: #b7414d;
+  color: white;
+}
+.find-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  margin: 4px auto;
+  padding: 18px 10px;
+  text-align: center;
+  color: #646b80;
+}
+.find-empty b {
+  font-size: 14px;
+  color: #424963;
+}
+.find-empty small {
+  font-size: 12px;
+  color: #767d90;
+}
+@media (max-width: 750px) {
+  .stock-dialog .stock-sync {
+    display: none;
+  }
+  .stock-dialog .stock-top nav {
+    gap: 16px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .stock-dialog .stock-top nav button {
+    gap: 4px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .stock-top nav button b {
+    display: none;
+  }
+  .find-panel,
+  .find-offline {
+    padding: 12px;
+    margin-block: 1px 10px;
+  }
+  .find-panel header p {
+    display: none;
+  }
+  .find-panel header {
+    margin-bottom: 9px;
+  }
+  .find-controls {
+    gap: 6px;
+  }
+  .find-controls .primary {
+    padding: 0 11px;
+    font-size: 12px;
+    height: 34px;
+  }
+  .find-controls select {
+    font-size: 12px;
+    max-width: 49%;
+    padding: 4px;
+    height: 34px;
+  }
+  .scene-chosen,
+  .scene-add {
+    padding-inline: 7px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  .scene-choices {
+    padding: 9px;
+  }
+  .scene-choices label {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .scene-choices button {
+    padding: 3px 6px;
+  }
+  .scene-tokens {
+    gap: 6px;
+  }
+  .find-inline > div {
+    gap: 4px 8px;
+  }
+  .find-inline span {
+    order: 2;
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+  .find-inline strong {
+    font-size: 12px;
+  }
+  .find-inline button {
+    padding: 4px 6px;
+  }
+  .stored-stats {
+    gap: 4px;
+  }
+  .stored-stats span {
+    display: none;
+  }
+  .stored-stats label {
+    min-width: 95px;
+    max-width: 155px;
+  }
+  .stored-stats button {
+    padding: 3px 5px;
+  }
+}
+@media (max-width: 374px) {
+  .stock-dialog .stock-top nav {
+    gap: 11px;
+  }
+  .stock-dialog .stock-top svg {
+    display: none;
+  }
+  .find-controls .primary {
+    padding-inline: 7px;
+  }
+}
+
+.scene-choices > p {
+  padding-top: 6px;
+}
+
+.stored-stats .stored-counter {
+  white-space: nowrap;
+  gap: 5px;
+  font-weight: 560;
+  border: 1px solid #e3e3ed;
+  background: #fff;
+}
+.stored-stats button.stored-counter[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--active);
+}
+.stored-stats button[hidden] {
+  display: none;
+}
+.find-caption {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #6c7385;
+  margin: 0 0 10px 0;
+}
+@media (max-width: 420px) {
+  .stored-counter svg {
+    display: none;
+  }
+  .stored-stats label {
+    max-width: none;
+  }
+}
+
+.find-custom,
+.custom-scene button {
+  font-size: 12px;
+  color: var(--accent-dark);
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.custom-scene > div {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.custom-scene label {
+  flex: 1;
+  min-width: 118px;
+  font-size: 12px;
+}
+.custom-scene input {
+  display: block;
+  color: var(--ink);
+  width: 100%;
+  background: #fafafd;
+  border: 1px solid #dedfea;
+  padding: 6px 10px;
+  border-radius: 6px;
+  line-height: 20px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.custom-scene button {
+  height: 34px;
+}
+.custom-scene p {
+  margin: 9px 0;
+}
+
+.album-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #5e6278;
+  padding: 9px 11px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.album-controls p {
+  margin: 0;
+  flex: 1;
+  min-width: 150px;
+  line-height: 1.65;
+}
+.album-controls button,
+.album-controls select {
+  border-radius: 6px;
+  background: var(--active);
+  padding: 6px 8px;
+  color: var(--accent-dark);
+  font-weight: 550;
+  width: auto;
+  appearance: auto;
+  font-size: 12px;
+}
+.album-controls span {
+  color: #ac443b;
+}
+.stored-stats .album-trigger {
+  gap: 4px;
+  color: var(--accent-dark);
+  background: var(--active);
+}
+@media (max-width: 400px) {
+  .stored-stats .album-trigger {
+    font-size: 0;
+    gap: 0;
+  }
+  .stored-stats button {
+    padding: 3px;
+  }
+}

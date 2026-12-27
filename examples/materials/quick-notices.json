@@ -1,0 +1,673 @@
+{
+  "format": "papercrane-pack",
+  "id": "quick-notices",
+  "version": 1,
+  "name": "填空即用 · 常用通知与专栏",
+  "license": "Apache-2.0",
+  "author": "纸鹤排版贡献者",
+  "templates": [
+    {
+      "name": "线下活动邀请",
+      "cover": "/art/orange.jpg",
+      "settings": {
+        "theme": "orange",
+        "accent": "#b54a0b",
+        "color": "#373d43",
+        "page": "#ffffff",
+        "font": "sans",
+        "size": 16,
+        "leading": 1.85,
+        "tracking": 0.5,
+        "spacing": 16,
+        "inset": 0,
+        "indent": false,
+        "align": "justify",
+        "radius": 14,
+        "heading": "circle",
+        "headingSize": 20,
+        "quote": "card",
+        "rule": "star",
+        "numbering": "decimal",
+        "imageGap": 18,
+        "titleAlign": "center",
+        "titleFont": "sans"
+      },
+      "sample": {
+        "title": "{{活动名称}}，等你来参加",
+        "author": "",
+        "date": "",
+        "body": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "src": "/art/orange.jpg",
+                "alt": "线下活动邀请",
+                "percent": 100
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "intro"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "把{{活动时间}}留给一场见面吧。"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "这次一起做什么"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{活动内容}}"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "相聚指南"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "note"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "时间　{{活动时间}}"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "note"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "地址　{{活动地点}}"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "如何参加"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{报名方式}}"
+                }
+              ]
+            },
+            {
+              "type": "horizontalRule",
+              "attrs": {
+                "variant": "star"
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "sign"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{主办方}}"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "学校家长通知",
+      "cover": "/art/book.jpg",
+      "settings": {
+        "theme": "book",
+        "accent": "#136579",
+        "color": "#373d43",
+        "page": "#ffffff",
+        "font": "sans",
+        "size": 16,
+        "leading": 1.85,
+        "tracking": 0.5,
+        "spacing": 16,
+        "inset": 0,
+        "indent": false,
+        "align": "justify",
+        "radius": 8,
+        "heading": "line",
+        "headingSize": 21,
+        "quote": "dashed",
+        "rule": "dots",
+        "numbering": "none",
+        "imageGap": 18,
+        "titleAlign": "left",
+        "titleFont": "sans"
+      },
+      "sample": {
+        "title": "{{学校名称}} · {{事项}}通知",
+        "author": "",
+        "date": "",
+        "body": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "src": "/art/book.jpg",
+                "alt": "学校家长通知",
+                "percent": 100
+              }
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "各位家长，您好！"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "关于{{事项}}，请您留意以下安排。"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "时间与地点"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "note"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{时间}}　{{地点}}"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "请提前准备"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{准备事项}}"
+                }
+              ]
+            },
+            {
+              "type": "blockquote",
+              "attrs": {
+                "variant": "card"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "如需帮助，请联系{{联系人}}。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "horizontalRule",
+              "attrs": {
+                "variant": "hair"
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "sign"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{学校名称}}"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "sign"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{发布日期}}"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "产品更新日志",
+      "cover": "/art/orbit.jpg",
+      "settings": {
+        "theme": "orbit",
+        "accent": "#5c43b9",
+        "color": "#373d43",
+        "page": "#ffffff",
+        "font": "sans",
+        "size": 16,
+        "leading": 1.85,
+        "tracking": 0.5,
+        "spacing": 18,
+        "inset": 0,
+        "indent": false,
+        "align": "justify",
+        "radius": 10,
+        "heading": "badge",
+        "headingSize": 21,
+        "quote": "card",
+        "rule": "dash",
+        "numbering": "decimal",
+        "imageGap": 18,
+        "titleAlign": "left",
+        "titleFont": "sans"
+      },
+      "sample": {
+        "title": "{{产品名称}} {{版本}} 更新了什么",
+        "author": "",
+        "date": "",
+        "body": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "src": "/art/orbit.jpg",
+                "alt": "产品更新日志",
+                "percent": 100
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "intro"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{一句话概括}}"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "这次的新功能"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{新增功能}}"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "体验改进"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{优化内容}}"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "怎样升级"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "note"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{升级方式}}"
+                }
+              ]
+            },
+            {
+              "type": "horizontalRule",
+              "attrs": {
+                "variant": "dots"
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "pull"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "你希望{{产品名称}}下一版增加什么？欢迎留言。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "每月好书推荐",
+      "cover": "/art/tea.jpg",
+      "settings": {
+        "theme": "tea",
+        "accent": "#85502d",
+        "color": "#373d43",
+        "page": "#ffffff",
+        "font": "kai",
+        "size": 17,
+        "leading": 1.85,
+        "tracking": 0.5,
+        "spacing": 16,
+        "inset": 4,
+        "indent": false,
+        "align": "justify",
+        "radius": 2,
+        "heading": "dot",
+        "headingSize": 21,
+        "quote": "center",
+        "rule": "short",
+        "numbering": "none",
+        "imageGap": 18,
+        "titleAlign": "center",
+        "titleFont": "serif"
+      },
+      "sample": {
+        "title": "{{月份}}书单｜《{{书名}}》",
+        "author": "",
+        "date": "",
+        "body": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "src": "/art/tea.jpg",
+                "alt": "每月好书推荐",
+                "percent": 100
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "caption"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "本期由{{推荐人}}选书。"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "和这本书相遇"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{选书缘由}}"
+                }
+              ]
+            },
+            {
+              "type": "blockquote",
+              "attrs": {
+                "variant": "card"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "{{阅读感受}}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "留给读者的问题"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{{讨论话题}}"
+                }
+              ]
+            },
+            {
+              "type": "horizontalRule",
+              "attrs": {
+                "variant": "leaf"
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "pull"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "下一本，想读什么？"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "sign"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "第 {{期数}} 期 · {{推荐人}}"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "images": [],
+  "blocks": [
+    {
+      "name": "活动报名卡",
+      "content": [
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2,
+            "variant": "line"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "报名通道"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "variant": "note"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "截止时间　{{截止时间}}"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "variant": "box"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "报名方式　{{报名方式}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "统一署名",
+      "content": [
+        {
+          "type": "horizontalRule",
+          "attrs": {
+            "variant": "hair"
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "variant": "sign"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "文字 / {{作者}}　编辑 / {{编辑}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

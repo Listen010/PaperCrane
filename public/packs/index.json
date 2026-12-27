@@ -1,0 +1,26 @@
+{
+  "format": "papercrane-feed",
+  "packs": [
+    {
+      "id": "four-seasons",
+      "name": "四时来信 · 冬日特辑",
+      "version": 1,
+      "url": "four-seasons.v1.6b65b58ec0.json",
+      "sha256": "6b65b58ec03456bec00d76ea9676b98c42e388b2cf3c7a47192567e0e2e7ea74"
+    },
+    {
+      "id": "quick-notices",
+      "name": "填空即用 · 常用通知与专栏",
+      "version": 1,
+      "url": "quick-notices.v1.9149d5feb5.json",
+      "sha256": "9149d5feb56d73b546ff76e2863b0738cf23c2686aa62191258f40337c364734"
+    },
+    {
+      "id": "team-weekly",
+      "name": "运营小组 · 每周必备",
+      "version": 1,
+      "url": "team-weekly.v1.a1d621d4e2.json",
+      "sha256": "a1d621d4e2881988f4f221dd0092e5f7c211ff9436b35fe83696a297c72f8556"
+    }
+  ]
+}

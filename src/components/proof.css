@@ -1,0 +1,256 @@
+.proof-dialog .dialog-body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.proof-tabs,
+.proof-actions,
+.proof-issue,
+.proof-kind,
+.proof-card,
+.proof-none,
+.proof-issue button,
+.proof-actions label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.proof-tabs {
+  border-bottom: 1px solid var(--line);
+  padding-inline: 22px;
+  gap: 26px;
+  flex: none;
+}
+.proof-tabs button {
+  height: 48px;
+  font-size: 14px;
+  font-weight: 540;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.proof-tabs [aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--accent);
+}
+.proof-tabs span {
+  background: var(--soft);
+  border-radius: 6px;
+  min-width: 21px;
+  font-size: 12px;
+  padding: 1px 5px;
+}
+.proof-tabs [aria-pressed='true'] span {
+  background: var(--active);
+}
+.proof-actions {
+  padding: 10px 22px;
+  font-size: 13px;
+  flex: none;
+}
+.proof-actions select {
+  border: 1px solid var(--line);
+  width: auto;
+  max-width: 52%;
+  font-size: 13px;
+  background: white;
+  padding: 6px;
+  border-radius: 7px;
+  color: inherit;
+}
+.proof-actions label,
+.proof-issue button {
+  gap: 5px;
+}
+.proof-dialog input[type='checkbox'] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+.proof-results {
+  height: min(53vh, 525px);
+  min-height: 130px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #f5f6fa;
+  padding: 12px 18px;
+}
+.proof-issue {
+  background: white;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 15px;
+  margin: 0 0 9px;
+}
+.proof-issue.checked {
+  border-color: #d9d0ff;
+}
+.proof-issue label {
+  display: flex;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.proof-issue input {
+  margin-top: 3px;
+}
+.proof-issue label:has(input) {
+  cursor: pointer;
+}
+.proof-kind b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.proof-issue small,
+.proof-none p,
+.proof-status,
+.proof-terms p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.proof-issue button {
+  margin-top: 1px;
+}
+.proof-fragment {
+  display: block;
+  white-space: pre-wrap;
+  margin: 5px 0;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.proof-fragment mark,
+.proof-fragment ins {
+  display: inline;
+  color: #b34e21;
+  background: #fff1e8;
+  text-decoration: none;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-inline: 2px;
+}
+.proof-fragment ins {
+  color: #16775d;
+  background: #e5f7ef;
+}
+.proof-fragment svg {
+  display: inline;
+  vertical-align: middle;
+  color: var(--dim);
+}
+.proof-status {
+  margin-right: auto;
+}
+.proof-status.bad {
+  color: #bb3747;
+}
+.proof-none {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  color: var(--ink);
+  text-align: center;
+}
+.proof-none svg {
+  color: #229973;
+}
+.proof-terms {
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+  overflow: auto;
+}
+.proof-terms textarea {
+  border: 1px solid #dbdde6;
+  border-radius: 10px;
+  padding: 15px 16px;
+  height: 33vh;
+  font-size: 14px;
+  line-height: 1.9;
+  resize: vertical;
+}
+.proof-terms textarea:focus {
+  border-color: var(--accent);
+}
+.proof-terms code {
+  color: #553ec8;
+  background: var(--active);
+  padding: 2px 6px;
+}
+.proof-card {
+  border-radius: 9px;
+  background: #f3f0ff;
+  padding: 12px 14px;
+  font-size: 13px;
+  width: 100%;
+  text-align: left;
+  color: #5743c9;
+  white-space: normal;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.proof-card strong {
+  font-size: 12px;
+  margin-left: auto;
+  font-weight: 560;
+}
+.proof-card:hover {
+  background: #eae5ff;
+}
+@media (max-width: 600px) {
+  .proof-tabs {
+    padding: 0 10px;
+    gap: 6px;
+    justify-content: space-around;
+  }
+  .proof-tabs button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .proof-tabs span {
+    font-size: 11px;
+  }
+  .proof-actions,
+  .proof-results,
+  .proof-terms {
+    padding: 10px 12px;
+    gap: 7px;
+  }
+  .proof-actions select,
+  .proof-actions label,
+  .proof-actions button {
+    font-size: 12px;
+  }
+  .proof-issue {
+    padding: 12px 10px;
+    gap: 6px;
+  }
+  .proof-issue label {
+    gap: 7px;
+  }
+  .proof-issue button {
+    font-size: 12px;
+  }
+  .proof-dialog .dialog-foot {
+    gap: 7px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .proof-status {
+    width: 100%;
+  }
+  .proof-dialog .dialog-foot button {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 540px) {
+  .proof-dialog .dialog-body {
+    display: block;
+  }
+}

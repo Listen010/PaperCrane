@@ -1,0 +1,12 @@
+src/content/weights.json
+src/inspiration/glyphs.ts
+src/inspiration/editorialCatalog.ts
+src/inspiration/verifiedScenes.ts
+src/inspiration/legal.ts
+src/inspiration/layers.json
+examples/materials
+public/packs
+dist
+dist-static
+release
+data

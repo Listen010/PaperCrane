@@ -1,0 +1,349 @@
+{
+  "format": "papercrane-pack",
+  "id": "four-seasons",
+  "version": 1,
+  "name": "四时来信 · 冬日特辑",
+  "license": "Apache-2.0",
+  "author": "纸鹤排版贡献者",
+  "templates": [
+    {
+      "name": "冬日读书会",
+      "cover": "/art/snow.jpg",
+      "settings": {
+        "theme": "snow",
+        "accent": "#446183",
+        "color": "#373d43",
+        "page": "#ffffff",
+        "font": "serif",
+        "size": 16,
+        "leading": 1.85,
+        "tracking": 1,
+        "spacing": 16,
+        "inset": 0,
+        "indent": false,
+        "align": "justify",
+        "radius": 6,
+        "heading": "stroke",
+        "headingSize": 20,
+        "quote": "bar",
+        "rule": "star",
+        "numbering": "none",
+        "imageGap": 18,
+        "titleAlign": "center",
+        "titleFont": "sans"
+      },
+      "sample": {
+        "title": "围炉读书会，邀你共读一封冬日来信",
+        "author": "",
+        "date": "",
+        "body": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "src": "/art/snow.jpg",
+                "alt": "冬日读书会",
+                "percent": 100
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "intro"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "把周末的一个下午留给阅读。带一本喜欢的书，来窗边坐坐。"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "本期共读"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "在这里填写书名、作者和分享理由。"
+                }
+              ]
+            },
+            {
+              "type": "blockquote",
+              "attrs": {
+                "variant": "card"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "请在此填写有授权的书摘，并注明出处。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "相聚时间"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "note"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "请填写活动日期、地点和报名方式。"
+                }
+              ]
+            },
+            {
+              "type": "horizontalRule",
+              "attrs": {
+                "variant": "star"
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "caption"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "欢迎转发给想一起读书的朋友。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "新岁寄语",
+      "cover": "/art/red.jpg",
+      "settings": {
+        "theme": "red",
+        "accent": "#ae322c",
+        "color": "#373d43",
+        "page": "#ffffff",
+        "font": "serif",
+        "size": 16,
+        "leading": 1.85,
+        "tracking": 1,
+        "spacing": 16,
+        "inset": 0,
+        "indent": false,
+        "align": "justify",
+        "radius": 6,
+        "heading": "center",
+        "headingSize": 21,
+        "quote": "card",
+        "rule": "star",
+        "numbering": "chinese",
+        "imageGap": 18,
+        "titleAlign": "center",
+        "titleFont": "serif"
+      },
+      "sample": {
+        "title": "新的一年，愿每次出发都有回响",
+        "author": "",
+        "date": "",
+        "body": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "src": "/art/red.jpg",
+                "alt": "新岁寄语",
+                "percent": 100
+              }
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "把过去一年最值得记住的事，写成一封送给自己的信。"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "想要珍藏的瞬间"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "请填写你的故事。"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "寄给明年的自己"
+                }
+              ]
+            },
+            {
+              "type": "blockquote",
+              "attrs": {},
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "写下一件最想做到的小事。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "horizontalRule",
+              "attrs": {
+                "variant": "dots"
+              }
+            },
+            {
+              "type": "paragraph",
+              "attrs": {
+                "variant": "pull"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "新年快乐"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "name": "冬日木屋",
+      "src": "/art/snow.jpg"
+    },
+    {
+      "name": "红灯笼",
+      "src": "/art/red.jpg"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "读书卡片",
+      "content": [
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2,
+            "variant": "line"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "本期书单"
+            }
+          ]
+        },
+        {
+          "type": "blockquote",
+          "attrs": {
+            "variant": "card"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "书名 · 作者 · 推荐语"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "节日落款",
+      "content": [
+        {
+          "type": "horizontalRule",
+          "attrs": {
+            "variant": "star"
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "variant": "pull"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "岁岁平安，常有欢喜"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "variant": "sign"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "图文 / 作者署名"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
