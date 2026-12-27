@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { randomUUID, createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, existsSync, rmSync, statSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -15,6 +15,8 @@ const target = process.argv[2]
 const number = version(process.env.RELEASE_TAG)
 const generic = target === 'common'
 const win = process.platform === 'win32'
+const darwin = target.startsWith('darwin-')
+const cross = darwin && process.platform === 'linux'
 const prefix = 'PaperCrane-' + number + (generic ? '' : '-' + platforms[target])
 const tmp = process.env.RUNNER_TEMP
 const archive = join(tmp, 'packages', prefix + '.zip')
@@ -52,18 +54,34 @@ try {
     assert.equal(source.target, target)
     assert.equal(source.url, pinned.url)
     assert.equal(source.archiveSha256, pinned.sha256)
-    assert.equal(createHash('sha256').update(file(source.executable)).digest('hex'), source.executableSha256)
+    assert.equal(source.executable, win ? 'runtime/node.exe' : 'runtime/node')
+    const binary = file(source.executable)
+    assert.equal(createHash('sha256').update(binary).digest('hex'), source.executableSha256)
     assert.ok(file('runtime/LICENSE').length)
-    const info = execFileSync(
-      join(root, source.executable),
-      ['-p', "[process.platform,process.arch,process.version].join(' ')"],
-      { encoding: 'utf8' },
-    ).trim()
-    const [os, arch] = target.split('-')
-    assert.equal(info, [win ? 'win32' : os, arch, pinned.version].join(' '))
-    assert.equal(process.platform, os === 'win' ? 'win32' : os)
-    if (process.env.RUNNER_ARCH) assert.equal(process.env.RUNNER_ARCH.toLowerCase(), arch)
-    console.log('Bundled Node.js', info)
+    if (darwin) {
+      // The pinned Node distribution contains a thin, 64-bit Mach-O executable.
+      assert.equal(binary.readUInt32LE(0), 0xfeedfacf)
+      assert.equal(binary.readUInt32LE(4), target === 'darwin-arm64' ? 0x0100000c : 0x01000007)
+      for (const path of ['start.command', source.executable]) {
+        assert.ok(statSync(join(root, path)).mode & 0o111, path + ' 缺少可执行权限')
+      }
+      assert.deepEqual(file('start.command'), readFileSync('start.command'))
+      execFileSync('/bin/sh', ['-n', join(root, 'start.command')])
+    }
+    if (cross) {
+      console.log('已验证 macOS 运行时、架构和启动脚本。以下用 Linux Node.js 验证包内服务。')
+    } else {
+      const info = execFileSync(
+        join(root, source.executable),
+        ['-p', "[process.platform,process.arch,process.version].join(' ')"],
+        { encoding: 'utf8' },
+      ).trim()
+      const [os, arch] = target.split('-')
+      assert.equal(info, [win ? 'win32' : os, arch, pinned.version].join(' '))
+      assert.equal(process.platform, os === 'win' ? 'win32' : os)
+      if (process.env.RUNNER_ARCH) assert.equal(process.env.RUNNER_ARCH.toLowerCase(), arch)
+      console.log('Bundled Node.js', info)
+    }
   }
   const id = randomUUID()
   const draft = {
@@ -94,7 +112,8 @@ try {
     }
     for (const k of ['PATH', 'HOME', 'SystemRoot', 'ComSpec', 'USERPROFILE', 'LANG', 'TEMP', 'TMP', 'TMPDIR'])
       if (process.env[k]) env[k] = process.env[k]
-    const child = spawn(command, win ? ['/d', '/c', 'start.cmd'] : [], {
+    const args = cross ? ['scripts/launch.mjs'] : win ? ['/d', '/c', 'start.cmd'] : []
+    const child = spawn(cross ? process.execPath : command, args, {
       cwd: root,
       env,
       stdio: ['ignore', 'inherit', 'inherit'],

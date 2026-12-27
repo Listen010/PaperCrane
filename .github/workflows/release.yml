@@ -11,6 +11,10 @@ on:
         description: '仅演练，填写 vX.Y.Z 或留空使用下一修订号'
         type: string
         required: false
+      native_macos:
+        description: '使用 GitHub 的两种原生 Mac 运行机（可能需要排队）'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,7 +97,7 @@ jobs:
       - run: npm run test:pages -- --forbid-only
 
   portable:
-    name: 打包和启动 ${{ matrix.target }}
+    name: 构建并验证 ${{ matrix.target }} · ${{ matrix.runner }}
     needs: build
     strategy:
       fail-fast: false
@@ -101,8 +105,12 @@ jobs:
         include:
           - { target: win-x64, runner: windows-2025 }
           - { target: win-arm64, runner: windows-11-arm }
-          - { target: darwin-x64, runner: macos-15-intel }
-          - { target: darwin-arm64, runner: macos-15 }
+          # Official Darwin binaries are prebuilt. Tag releases do not depend on
+          # scarce hosted Mac capacity. Native runs are available for rehearsals.
+          - target: darwin-x64
+            runner: ${{ inputs.native_macos && 'macos-15-intel' || 'ubuntu-24.04' }}
+          - target: darwin-arm64
+            runner: ${{ inputs.native_macos && 'macos-26' || 'ubuntu-24.04' }}
           - { target: linux-x64, runner: ubuntu-24.04 }
           - { target: linux-arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
