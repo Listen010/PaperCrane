@@ -15,7 +15,7 @@ COPY --from=build /build/server ./server
 COPY --from=build /build/node_modules/jpeg-js ./node_modules/jpeg-js
 COPY --from=build /build/node_modules/pngjs ./node_modules/pngjs
 COPY --from=build /build/src/inspiration/sources.ts /build/src/inspiration/stock.ts /build/src/inspiration/subjects.ts /build/src/inspiration/verifiedScenes.ts /build/src/inspiration/editorialCatalog.ts /build/src/inspiration/sceneCatalog.ts /build/src/inspiration/trends.ts /build/src/inspiration/china.ts /build/src/inspiration/graphic.ts /build/src/inspiration/glyphs.ts ./src/inspiration/
-COPY --from=build /build/src/lib/photos.ts /build/src/lib/render.ts /build/src/lib/review.ts /build/src/lib/styles.ts ./src/lib/
+COPY --from=build /build/src/lib/assets.ts /build/src/lib/photos.ts /build/src/lib/render.ts /build/src/lib/review.ts /build/src/lib/styles.ts ./src/lib/
 COPY --from=build /build/src/content/themes.ts /build/src/content/article.ts ./src/content/
 COPY --from=build /build/scripts/backup.mjs ./scripts/
 RUN mkdir -p data && chown node:node data && chmod 700 data

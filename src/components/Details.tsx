@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check,
@@ -30,7 +31,7 @@ export function MessageCards({ info }: { info: CardInfo }) {
   const { title, author, cover, digest } = info
   const label = title || '尚未填写标题'
   const image = cover ? (
-    <img alt="卡片封面" src={cover} />
+    <img alt="卡片封面" src={imageUrl(cover)} />
   ) : (
     <div className="msg-placeholder">
       <FileImage size={18} />
@@ -240,7 +241,7 @@ export function Details() {
         </div>
         <button className="article-cover" onClick={() => upload.current?.click()}>
           {cover ? (
-            <img src={cover} alt="当前封面" />
+            <img src={imageUrl(cover)} alt="当前封面" />
           ) : (
             <>
               <ImagePlus size={26} />
@@ -270,7 +271,7 @@ export function Details() {
               aria-pressed={cover === src}
               onClick={() => select(src)}
             >
-              <img src={src} alt="" loading="lazy" />
+              <img src={imageUrl(src)} alt="" loading="lazy" />
               {cover === src && (
                 <i>
                   <Check size={12} />

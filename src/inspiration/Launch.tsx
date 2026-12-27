@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useDeferredValue, useMemo } from 'react'
 import {
   ChevronRight,
@@ -44,9 +45,9 @@ export function TodayLaunch() {
           </span>
         </span>
         <span className="launch-art" aria-hidden="true">
-          <img src={byTheme(second.theme).art} alt="" />
+          <img src={imageUrl(byTheme(second.theme).art)} alt="" />
           <span>
-            <img src={pic ? getSrc(pic) : byTheme(item.theme).art} alt="" />
+            <img src={pic ? getSrc(pic) : imageUrl(byTheme(item.theme).art)} alt="" />
             <i />
             <i />
           </span>

@@ -1,3 +1,5 @@
+**[在线体验纸鹤排版 →](https://listen010.github.io/PaperCrane/)**　无需安装或登录。草稿保存在当前浏览器，换设备或清理浏览器数据前请先导出。
+
 # 纸鹤排版 · PaperCrane
 
 一套可自托管的微信公众号图文编辑器。把文稿粘贴进来，确认分段与版式，再把带样式的正文复制到公众号。没有内置付费墙、水印或用户跟踪。核心排版、模板制作和发稿包导出都可以在本机使用。
@@ -7,6 +9,8 @@
 ![编辑器，左边选择版式，中间编辑文章，右边微调字号、间距和颜色](docs/images/workbench.jpg)
 
 ## 立即使用
+
+打开编辑器，点 **导入**，粘贴文稿，选择 **排版并新建**，预览后点 **复制到公众号**。按稿联网找图、调用大模型和同步微信草稿箱需要自托管版，详见[版本对照](#选择运行方式)。
 
 [首个公开版 v1.5.3](https://github.com/Listen010/PaperCrane/releases/tag/v1.5.3) 提供以下下载。日常写稿只需选一份运行包。完整安装文件和 [SHA-256 校验清单](https://github.com/Listen010/PaperCrane/releases/download/v1.5.3/SHA256SUMS.txt) 都在发布页。
 
@@ -113,7 +117,7 @@ npm start
 
 | | 自托管 B/S 版 | 静态浏览器版 |
 | --- | --- | --- |
-| 启动方式 | `npm run build && npm start` | `npm run build:static`，把 `dist-static/` 部署到站点根目录 |
+| 启动方式 | `npm run build && npm start` | [打开在线版](https://listen010.github.io/PaperCrane/)，或[部署到自己的站点](docs/部署与维护.md#静态浏览器版) |
 | 草稿与历史 | 服务端 SQLite，每稿保留 24 个版本 | 本浏览器 IndexedDB，每稿保留 16 个版本 |
 | 个人模板、收藏、素材和订阅 | 当前浏览器 | 当前浏览器 |
 | 国内热榜 | 服务器合并请求，四榜共用主索引，支持备用源 | 浏览器直接访问主索引 |
@@ -149,6 +153,7 @@ npm run dev
 | `npm test` | 排版、模板、存储、接口、备份及外部服务模拟测试 |
 | `npm run build` | 构建网页和第三方声明 |
 | `npx playwright install chromium` 后运行 `npm run test:e2e` | 以临时内存数据库和已构建前端执行浏览器测试 |
+| `npm run build:static` 后运行 `npm run test:pages` | 用 Chromium 在本地 `/PaperCrane/` 子目录复测 GitHub Pages 静态版 |
 | `npx playwright install webkit` 后运行 `npm run test:webkit` | 复测 WebKit 下的编辑、手机布局、预览和导出等流程，跳过 Chromium 专用剪贴板用例 |
 | `npm run train` | 使用项目内的示例重新训练本地段落模型 |
 | `npm run graphics` | 根据锁定的图形包和原许可证重新生成国内图形库，不需要定时运行 |

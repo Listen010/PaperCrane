@@ -1,3 +1,4 @@
+import { assetUrl } from '../lib/assets'
 import { browserOnly, resources } from '../lib/store'
 import {
   assetKey,
@@ -28,7 +29,7 @@ export const isBundled = (a: PictureSource) =>
     : isGraphic(a) || shipped.has(assetKey(a))
 export const getSrc = (a: Asset, small = false) => {
   if (!validAsset(a)) throw Error('素材来源记录无效')
-  if (isBundled(a)) return '/open/' + assetKey(a) + '.jpg'
+  if (isBundled(a)) return assetUrl('/open/' + assetKey(a) + '.jpg')
   if (browserOnly) return imageOf(a, small)
   return (
     '/api/inspiration/' + a.provider + '/' + a.key + '/' + a.id + '/' + (small ? 'thumb' : 'full') + '.jpg'

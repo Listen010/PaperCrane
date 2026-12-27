@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
   BookOpen,
@@ -92,7 +93,7 @@ type Tile = {
 function Miniature({ tile }: { tile: Tile }) {
   const s = tile.settings
   const i = themes.findIndex((t) => t.id === s.theme)
-  const art = <img draggable={false} src={tile.cover} alt="" loading="lazy" />
+  const art = <img draggable={false} src={imageUrl(tile.cover)} alt="" loading="lazy" />
   const lines = (
     <div className="mini-lines">
       <i />
@@ -621,7 +622,7 @@ function Pictures() {
                   } else insert([imageNode(item.src, item.name, 100, item.credits)])
                 }}
               >
-                <img src={item.src} alt={item.name} loading="lazy" />
+                <img src={imageUrl(item.src)} alt={item.name} loading="lazy" />
                 <span>{item.name}</span>
               </button>
               {library.uploads.includes(item) && (

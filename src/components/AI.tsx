@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react'
 import {
   Check,
@@ -831,7 +832,7 @@ export function AutoDialog({ importMode = false }: { importMode?: boolean }) {
                     {item.id === suggestion?.id && isGraphic(suggestion.pic) ? (
                       <GraphicImage item={suggestion.pic} fallback={item.art} />
                     ) : (
-                      <img src={item.art} alt="" />
+                      <img src={imageUrl(item.art)} alt="" />
                     )}
                     <span>{item.name}</span>
                     {i !== 0 && 'edition' in item && !!item.edition && <small>样刊</small>}
@@ -954,7 +955,7 @@ export function AutoDialog({ importMode = false }: { importMode?: boolean }) {
                         aria-pressed={photo.src === item.src}
                         onClick={() => choosePicture(item.src)}
                       >
-                        <img src={item.src} alt="" />
+                        <img src={imageUrl(item.src)} alt="" />
                         {photo.src === item.src && (
                           <i>
                             <Check size={12} />

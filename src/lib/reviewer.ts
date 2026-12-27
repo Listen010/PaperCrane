@@ -1,9 +1,10 @@
+import { assetUrl } from './assets'
 import type { Article } from '../content/article'
 import { reviewSnapshot, type Feedback } from './review'
 import { filename, saveText, localImages } from './export'
 
 async function component(file: string) {
-  const res = await fetch('/' + file, { credentials: 'same-origin' })
+  const res = await fetch(assetUrl('/' + file), { credentials: 'same-origin' })
   if (!res.ok) throw Error('阅稿页面资源缺失，请刷新应用后重试')
   return res.text()
 }

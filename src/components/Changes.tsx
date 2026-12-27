@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useMemo, useState } from 'react'
 import { GitCompareArrows, CheckCheck } from 'lucide-react'
 import { bodyOf, safeImage, measure, type Article } from '../content/article'
@@ -51,7 +52,7 @@ function side(c: Change, article: Article, prior: boolean) {
                 .slice(0, 12)
                 .map((url, i) =>
                   safeImage(url) && !/^https/i.test(url) ? (
-                    <img src={url} alt={'图片 ' + (i + 1)} key={i} loading="lazy" />
+                    <img src={imageUrl(url)} alt={'图片 ' + (i + 1)} key={i} loading="lazy" />
                   ) : (
                     <span key={i}>外链图</span>
                   ),

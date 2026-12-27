@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useMemo, useRef, useState } from 'react'
 import { Box, Check, CloudUpload, Download, FileJson, FolderInput, ImagePlus } from 'lucide-react'
 import { Modal } from './ui'
@@ -271,7 +272,7 @@ export function PackMaker() {
                         <FileJson size={16} />
                       </div>
                     ) : (
-                      <img src={c.kind === 'templates' ? c.item.cover : c.item.src} alt="" />
+                      <img src={imageUrl(c.kind === 'templates' ? c.item.cover : c.item.src)} alt="" />
                     )}
                     <span>
                       <b>{c.item.name}</b>

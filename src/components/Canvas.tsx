@@ -1,3 +1,4 @@
+import { assetUrl } from '../lib/assets'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { EditorContent } from '@tiptap/react'
 import {
@@ -97,7 +98,7 @@ export function Header({ saving }: { saving: SaveState }) {
   return (
     <header className="app-head">
       <div className="brand">
-        <img src="/crane.svg" alt="" />
+        <img src={assetUrl('/crane.svg')} alt="" />
         <h1>纸鹤排版</h1>
       </div>
       <i className="head-sep" />

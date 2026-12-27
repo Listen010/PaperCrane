@@ -1,3 +1,4 @@
+import { assetUrl } from '../lib/assets'
 import { useEffect, useState } from 'react'
 import { renderScene, sceneUrl } from './scenes'
 import { browserOnly } from '../lib/store'
@@ -96,7 +97,7 @@ export function cardUrl(a: ArticleImage, thumb = false) {
   if (a.provider === 'studio') return sceneUrl(a.id)
   if (a.provider === 'kylinFeed') return '/api/inspiration/kylin/' + a.id + '/' + (thumb ? 'thumb' : 'full')
   if (a.provider === 'forum') return '/api/inspiration/editorial/' + a.id + '/' + (thumb ? 'thumb' : 'full')
-  return '/editorial/' + (thumb ? 'thumb' : 'full') + '/' + assetKey(a) + '.jpg'
+  return assetUrl('/editorial/' + (thumb ? 'thumb' : 'full') + '/' + assetKey(a) + '.jpg')
 }
 const imageCache = new Map<string, Promise<string>>()
 export async function loadCard(card: PhotoCard): Promise<string> {

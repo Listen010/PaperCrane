@@ -32,7 +32,10 @@ test('theme switch, local overrides, undo and persistence across reload', async 
   const original = await body(page).textContent()
   await click(page, '套用商务简报')
   await expect(body(page).locator('h2').first()).toHaveCSS('color', 'rgb(49, 90, 185)')
-  await expect(body(page).locator('img').first()).toHaveAttribute('src', '/art/hill.jpg')
+  await expect(body(page).locator('img').first()).toHaveAttribute(
+    'src',
+    new URL('art/hill.jpg', page.url()).pathname,
+  )
   await click(page, '撤销')
   await expect(body(page).locator('h2').first()).toHaveCSS('color', 'rgb(23, 131, 104)')
   expect(await body(page).textContent()).toEqual(original)
@@ -179,6 +182,9 @@ test('layout grid, QR, local picture, long image and ZIP download', async ({ pag
   await page.getByRole('button', { name: /发稿包 ZIP/ }).click()
   const data = unzipSync(readFileSync(await (await zip).path()))
   expect(Object.keys(data)).toContain('article.html')
+  const editable = Buffer.from(data['article.papercrane.json']).toString('utf8')
+  expect(editable).toContain('"/art/hill.jpg"')
+  expect(editable).not.toContain('/PaperCrane/art/')
   expect(Object.keys(data).filter((n) => n.startsWith('images/')).length).toBeGreaterThan(2)
   await click(page, '导出')
   const png = page.waitForEvent('download')
@@ -303,7 +309,10 @@ test('subscribe, install, verify, upgrade and roll back a versioned catalog', as
   await expect(title(page)).toHaveValue(first)
   await page.getByRole('button', { name: '从样稿新建' }).first().click()
   await expect(title(page)).toHaveValue(/围炉读书会/)
-  await expect(body(page).locator('img').first()).toHaveAttribute('src', '/art/snow.jpg')
+  await expect(body(page).locator('img').first()).toHaveAttribute(
+    'src',
+    new URL('art/snow.jpg', page.url()).pathname,
+  )
   await page.reload()
   await expect(button(page, '套用冬日读书会')).toBeVisible()
 })
@@ -740,7 +749,7 @@ test('pasted rich document preserves images, headings and bold, strips unsafe at
   await click(page, '仅导入')
   await expect(title(page)).toHaveValue('编辑部消息')
   await expect(body(page).locator('strong')).toHaveText('喜欢的书')
-  await expect(body(page).locator('img')).toHaveAttribute('src', '/art/book.jpg')
+  await expect(body(page).locator('img')).toHaveAttribute('src', new URL('art/book.jpg', page.url()).pathname)
   await expect(body(page).locator('[onload],script')).toHaveCount(0)
 })
 test('opt-in matching picture and section dividers retain prose and provide a default cover', async ({
@@ -753,15 +762,18 @@ test('opt-in matching picture and section dividers retain prose and provide a de
   await expect(preview.locator('img')).toHaveCount(0)
   await modal(page).getByRole('switch', { name: '匹配题图' }).click()
   await modal(page).getByRole('switch', { name: '章节分割线' }).click()
-  await expect(preview.locator('img')).toHaveAttribute('src', '/art/book.jpg')
+  await expect(preview.locator('img')).toHaveAttribute('src', new URL('art/book.jpg', page.url()).pathname)
   await click(page, '排版并新建')
   await expect(title(page)).toHaveValue('校园里的春日读书会')
   await expect(body(page).locator('[data-separator]')).toHaveCount(1)
-  await expect(body(page).locator('img')).toHaveAttribute('src', '/art/book.jpg')
+  await expect(body(page).locator('img')).toHaveAttribute('src', new URL('art/book.jpg', page.url()).pathname)
   for (const part of raw.split('\n').slice(1)) await expect(body(page)).toContainText(part)
   await click(page, '更多复制选项')
   await click(page, '封面与摘要')
-  await expect(modal(page).locator('.article-cover img')).toHaveAttribute('src', '/art/book.jpg')
+  await expect(modal(page).locator('.article-cover img')).toHaveAttribute(
+    'src',
+    new URL('art/book.jpg', page.url()).pathname,
+  )
 })
 
 test('multiple documents, unified theme, filter backup and restore a collection without overwriting', async ({

@@ -1,3 +1,4 @@
+import { assetUrl } from './lib/assets'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useEditor } from '@tiptap/react'
@@ -89,7 +90,7 @@ function Start() {
           void boot(!!state?.locked)
         }}
       >
-        <img src="/crane.svg" alt="" />
+        <img src={assetUrl('/crane.svg')} alt="" />
         <h1>纸鹤排版</h1>
         {loading ? (
           <LoaderCircle className="spin" />

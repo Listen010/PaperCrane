@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useState, type ReactNode } from 'react'
 import {
   AlignCenter,
@@ -260,7 +261,7 @@ function PartOptions() {
     const image = (attrs: Record<string, unknown>) => editor.commands.updateAttributes('image', attrs)
     return (
       <Group label="所选图片">
-        <img className="image-preview" src={a.src} alt={a.alt ?? ''} />
+        <img className="image-preview" src={imageUrl(a.src)} alt={a.alt ?? ''} />
         <div className="picture-actions">
           <button onClick={() => upload(true)}>
             <RefreshCcw size={15} />

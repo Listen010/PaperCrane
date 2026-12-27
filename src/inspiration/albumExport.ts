@@ -1,3 +1,4 @@
+import { assetUrl } from '../lib/assets'
 import { Zip, ZipPassThrough, strToU8 } from 'fflate'
 import { download } from '../lib/export'
 import { escapeHtml } from '../lib/render'
@@ -71,7 +72,7 @@ export async function downloadAlbum(
         if (receipt.localSha256 !== item.id) throw Error('本地文件编号不一致')
       } else {
         if (!verifiedScenes.some((v) => assetKey(item) === assetKey(v))) throw Error('请重新选择图库')
-        if (!featured) featured = await jsonFile('/editorial/SCENES.json', signal)
+        if (!featured) featured = await jsonFile(assetUrl('/editorial/SCENES.json'), signal)
         receipt = featured![assetKey(item)]
       }
       if (

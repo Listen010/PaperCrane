@@ -21,6 +21,7 @@
     "build": "npm run typecheck && npm run editorial && vite build && node scripts/licenses.mjs",
     "test": "node --test tests/*.test.mjs && tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "test:pages": "playwright test --config=playwright.pages.config.ts",
     "test:webkit": "playwright test --browser=webkit --grep-invert clipboard",
     "format": "prettier --write src server scripts tests *.ts *.html tsconfig.json",
     "benchmark": "tsx scripts/benchmark.ts",
@@ -30,7 +31,7 @@
     "graphics": "node scripts/graphics.mjs",
     "catalog": "node scripts/catalog.mjs",
     "examples": "tsx scripts/examples.ts && node scripts/catalog.mjs",
-    "build:static": "npm run editorial && vite build --mode static --outDir dist-static && node scripts/licenses.mjs dist-static",
+    "build:static": "npm run editorial && vite build --mode static --base=./ --outDir dist-static && node scripts/licenses.mjs dist-static",
     "launch": "node scripts/launch.mjs",
     "backup": "node scripts/backup.mjs",
     "release": "npm run build && node scripts/release.mjs"

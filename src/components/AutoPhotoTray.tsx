@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Check, CircleOff, RotateCcw, X } from 'lucide-react'
 import { type useAutoPhotos } from '../inspiration/autoPhotos'
@@ -56,7 +57,7 @@ export function AutoPhotoTray({ inline, pane, preview, reveal }: Props) {
     if (!imgs) return
     const cleanup: Array<() => void> = []
     for (const img of imgs) {
-      const pick = picks.find((item) => item.src === img.getAttribute('src'))
+      const pick = picks.find((item) => imageUrl(item.src) === img.getAttribute('src'))
       const s = pick && slots.find((v) => v.after === pick.after && !v.skip)
       if (!s) continue
       const launch = () => open(s.id)

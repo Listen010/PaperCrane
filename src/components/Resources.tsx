@@ -1,3 +1,4 @@
+import { assetUrl, imageUrl } from '../lib/assets'
 import { useEffect, useRef, useState } from 'react'
 import {
   BookmarkCheck,
@@ -161,7 +162,7 @@ export function NewTemplate({ capture = false }: { capture?: boolean }) {
     >
       <div className="stack">
         <div className="tpl-summary">
-          <img src={built.art} alt="" />
+          <img src={imageUrl(built.art)} alt="" />
           <div>
             <b>{built.name} · 自定义版式</b>
             <p>
@@ -279,7 +280,7 @@ export function NewTemplate({ capture = false }: { capture?: boolean }) {
     </Modal>
   )
 }
-const builtin = '/packs/index.json'
+const builtin = assetUrl('/packs/index.json')
 const workspace = '/api/materials/index.json'
 const fixed = browserOnly ? [builtin] : [workspace, builtin]
 export function Packs() {
@@ -523,13 +524,13 @@ export function Packs() {
           <div className="pack-samples">
             {asset.templates.map((t) => (
               <figure key={t.id}>
-                <img src={t.cover} alt="" />
+                <img src={imageUrl(t.cover)} alt="" />
                 <figcaption>{t.name}</figcaption>
               </figure>
             ))}
             {asset.images.map((t, i) => (
               <figure key={i}>
-                <img src={t.src} alt="" />
+                <img src={imageUrl(t.src)} alt="" />
                 <figcaption>{t.name}</figcaption>
               </figure>
             ))}

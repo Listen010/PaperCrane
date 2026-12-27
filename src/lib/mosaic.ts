@@ -1,3 +1,4 @@
+import { imageUrl } from './assets'
 import type { Node } from '../content/article'
 import { hex } from '../content/themes'
 import { combinedCredits } from '../inspiration/sources'
@@ -24,7 +25,7 @@ function wrap(ctx: CanvasRenderingContext2D, caption: string, width: number) {
 async function open(src: string) {
   if (!/^\/art\/[a-z]+\.jpg$|^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(src))
     throw Error('合成仅支持本地图片。请先替换外链，或保留可编辑组图。')
-  const response = await fetch(src)
+  const response = await fetch(imageUrl(src))
   if (!response.ok) throw Error('读取配图失败')
   const bitmap = await createImageBitmap(await response.blob()).catch(() => {
     throw Error('有图片无法解码，请重新选图')

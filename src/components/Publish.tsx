@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useMemo, useState } from 'react'
 import {
   Archive,
@@ -250,7 +251,7 @@ export function CheckDialog() {
         {!a.cover && !a.digest && <p className="subtle">选填。设置后会随发稿包一起导出。</p>}
         {a.cover && (
           <div className="dispatch-row">
-            <img src={a.cover} alt="已选封面" />
+            <img src={imageUrl(a.cover)} alt="已选封面" />
             <b>封面</b>
             <div className="push" />
             <button
@@ -267,7 +268,7 @@ export function CheckDialog() {
           <summary>逐张复制或下载配图（{pictures.length}）</summary>
           {pictures.map((src, i) => (
             <div className="dispatch-row" key={i}>
-              <img src={src} loading="lazy" alt={'配图 ' + (i + 1)} />
+              <img src={imageUrl(src)} loading="lazy" alt={'配图 ' + (i + 1)} />
               <b>{'配图 ' + (i + 1)}</b>
               <div className="push" />
               {/^https:/i.test(src) ? (

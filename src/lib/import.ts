@@ -1,3 +1,4 @@
+import { imageRef } from './assets'
 import { DOMParser as PMParser, type Schema } from '@tiptap/pm/model'
 import DOMPurify from 'dompurify'
 import MarkdownIt from 'markdown-it'
@@ -186,7 +187,7 @@ function sanitize(html: string, allowStyles = false, images?: Map<string, string
   for (const el of cleaned.querySelectorAll('a'))
     if (!safeLink(el.getAttribute('href'))) el.removeAttribute('href')
   for (const img of cleaned.querySelectorAll('img')) {
-    const url = img.getAttribute('src')
+    const url = imageRef(img.getAttribute('src') ?? '')
     if (url && images?.has(url)) img.setAttribute('src', images.get(url)!)
     else if (!safeImage(url) || url.startsWith('https://papercrane.invalid/image/'))
       img.replaceWith(document.createTextNode('〔请补图：' + (img.alt || '图片来源不可用') + '〕'))

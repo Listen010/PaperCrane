@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { imageNode, type Article } from '../content/article'
 import { fonts, byTheme, mix, type Layout } from '../content/themes'
 import { bundled, distinct } from './client'
@@ -26,7 +27,7 @@ function load(src: string) {
     const image = new Image()
     image.onload = () => resolve(image)
     image.onerror = () => reject(Error('封面背景未载入'))
-    image.src = src
+    image.src = imageUrl(src)
   })
 }
 // The daily banner is rendered locally. No untrusted headline becomes

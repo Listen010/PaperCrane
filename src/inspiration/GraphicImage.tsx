@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useState } from 'react'
 import { artwork, inlineGraphic } from './illustrate'
 import type { Graphic } from './graphic'
@@ -30,5 +31,5 @@ export function GraphicImage({
       active = false
     }
   }, [item.provider, item.id, item.tint, item.look, fallback, title])
-  return <img loading={compact ? 'lazy' : 'eager'} src={uri || fallback} alt={alt} />
+  return <img loading={compact ? 'lazy' : 'eager'} src={uri || (fallback && imageUrl(fallback))} alt={alt} />
 }

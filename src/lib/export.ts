@@ -1,3 +1,4 @@
+import { imageRef, imageUrl } from './assets'
 import { isEditorial, creditInfo } from '../inspiration/stock'
 import { creditFile, creditMap, formatCredits, stockFileIndex } from '../inspiration/credits'
 import { readBlob } from './import'
@@ -32,7 +33,7 @@ export async function localImages(a: Article) {
         if (!artCache.has(src))
           artCache.set(
             src,
-            fetch(src)
+            fetch(imageUrl(src))
               .then((r) => {
                 if (!r.ok) throw Error('配图加载失败')
                 return r.blob()
@@ -138,7 +139,8 @@ export async function markdownOf(a: Article, editorHtml: string, attachments?: M
   for (const rule of wrapper.querySelectorAll('[data-separator]'))
     rule.replaceWith(document.createElement('hr'))
   for (const img of wrapper.querySelectorAll('img')) {
-    const src = img.getAttribute('src') ?? ''
+    const src = imageRef(img.getAttribute('src') ?? '')
+    img.setAttribute('src', src)
     if (img.closest('[data-photo-set]')) {
       const caption = img.getAttribute('data-caption')
       const block = document.createElement('p')
@@ -362,7 +364,7 @@ export async function printDoc(a: Article) {
 export async function localImageBlob(src: string) {
   if (!/^\/art\/[a-z]+\.jpg$|^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(src))
     throw Error('此图来自外链，请先用本地图替换')
-  const res = await fetch(src)
+  const res = await fetch(imageUrl(src))
   if (!res.ok) throw Error('配图读取失败')
   return res.blob()
 }

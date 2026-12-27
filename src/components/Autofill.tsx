@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useState } from 'react'
 import { ImagePlus, RefreshCw } from 'lucide-react'
 import type { Article } from '../content/article'
@@ -82,7 +83,7 @@ export function BriefCard({
     <div className="brief-card">
       <div>
         {a.cover ? (
-          <img src={a.cover} alt="发稿封面预览" />
+          <img src={imageUrl(a.cover)} alt="发稿封面预览" />
         ) : (
           <span>
             <ImagePlus size={17} /> 缺少标题

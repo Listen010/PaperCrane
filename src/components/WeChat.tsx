@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useState } from 'react'
 import { CloudUpload, Copy, FolderCheck, ImagePlus, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { useStudio } from '../studio'
@@ -12,7 +13,7 @@ async function prepare(src: string, cover = false) {
   if (/^data:image\/gif/i.test(src)) throw Error('微信草稿接口不支持 GIF，请先更换静态配图')
   if (!cover && /^data:image\/(?:jpeg|png);/.test(src) && src.length < 1330000) return src
   const image = new Image()
-  image.src = src
+  image.src = imageUrl(src)
   await image.decode().catch(() => {
     throw Error('图片读取失败，请在正文中替换后重试')
   })
@@ -169,7 +170,7 @@ export function WeChat() {
           </div>
           <div className="wx-cover">
             <label>
-              {cover ? <img alt="微信封面预览" src={cover} /> : <ImagePlus size={26} />}
+              {cover ? <img alt="微信封面预览" src={imageUrl(cover)} /> : <ImagePlus size={26} />}
               <span>{cover ? '更换封面' : '选择本地封面'}</span>
               <input
                 hidden

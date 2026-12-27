@@ -162,7 +162,7 @@ test('daily calendar and undo keep the original manuscript intact with no outbou
   await expect(preview(p).locator('img')).not.toHaveAttribute('src', encoded!)
   await click(p, '套用样式')
   await expect(modal(p)).toHaveCount(0)
-  await expect(body.locator('img')).toHaveAttribute('src', '/art/hill.jpg')
+  await expect(body.locator('img')).toHaveAttribute('src', new URL('art/hill.jpg', p.url()).pathname)
   await click(p, '撤销')
   expect((await body.innerText()).trim()).toBe(before.trim())
   expect(urls).toEqual([])

@@ -1,3 +1,4 @@
+import { imageUrl } from './assets.ts'
 import { cleanCredits, assetKey } from '../inspiration/sources.ts'
 import {
   isEditorial,
@@ -114,7 +115,7 @@ export function renderPhotos(n: Node, opts: RenderOptions = {}, ink = '#5e6370')
             : `aspect-ratio:${ratio.replace(':', '/')};object-fit:cover;object-position:${focusAt(a.focusX)}% ${focusAt(a.focusY)}%;`
         const img =
           '<img src="' +
-          escapeHtml(opts.images?.get(a.src) ?? a.src) +
+          escapeHtml(opts.images?.get(a.src) ?? imageUrl(a.src)) +
           '" alt="' +
           escapeHtml(a.alt || caption || '') +
           '"' +
@@ -248,7 +249,7 @@ export function render(a: Article, opts: RenderOptions = {}) {
       if (!safeImage(src)) return ''
       return (
         '<img src="' +
-        escapeHtml(opts.images?.get(src) ?? src) +
+        escapeHtml(opts.images?.get(src) ?? imageUrl(src)) +
         '" alt="' +
         escapeHtml(n.attrs?.alt ?? '') +
         '"' +

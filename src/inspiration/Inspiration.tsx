@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bookmark,
@@ -321,10 +322,11 @@ function IdeaTile({
             alt=""
             crossOrigin="anonymous"
             referrerPolicy="no-referrer"
-            src={asset ? getSrc(asset, true) : theme.art}
+            src={asset ? getSrc(asset, true) : imageUrl(theme.art)}
             loading="lazy"
             onError={(e) => {
-              if (e.currentTarget.getAttribute('src') !== theme.art) e.currentTarget.src = theme.art
+              if (e.currentTarget.getAttribute('src') !== imageUrl(theme.art))
+                e.currentTarget.src = imageUrl(theme.art)
             }}
           />
         )}

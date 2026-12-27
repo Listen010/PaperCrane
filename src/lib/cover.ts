@@ -1,3 +1,4 @@
+import { imageUrl } from './assets'
 import { headlineLines } from './headline'
 import { safeImage, uid, type Article } from '../content/article'
 import { fonts, hex, clamp, type Font } from '../content/themes'
@@ -221,7 +222,7 @@ export async function prepareCover(d: CoverRecipe, images: Map<string, HTMLImage
       .filter((src) => !images.has(src))
       .map(async (src) => {
         const photo = new Image()
-        photo.src = validPhoto(src)
+        photo.src = imageUrl(validPhoto(src))
         try {
           await photo.decode()
         } catch {

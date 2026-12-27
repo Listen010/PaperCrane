@@ -1,3 +1,4 @@
+import { imageRef, imageUrl } from './assets'
 import { Extension, Node as ExtensionNode, type Editor, type Attributes } from '@tiptap/core'
 import { Plugin, PluginKey, TextSelection, NodeSelection } from '@tiptap/pm/state'
 import type { Node as PMNode } from '@tiptap/pm/model'
@@ -229,7 +230,18 @@ export function extensions() {
         isAllowedUri: (url) => safeLink(url),
       },
     }),
-    Image.configure({ allowBase64: true }),
+    Image.extend({
+      addAttributes() {
+        return {
+          ...this.parent?.(),
+          src: {
+            default: null,
+            parseHTML: (el: HTMLElement) => imageRef(el.getAttribute('src') ?? ''),
+            renderHTML: (attrs: Record<string, string>) => ({ src: imageUrl(attrs.src) }),
+          },
+        }
+      },
+    }).configure({ allowBase64: true }),
     Highlight.configure({ multicolor: true }),
     TableKit.configure({ table: { resizable: false, allowTableNodeSelection: true } }),
     TextAlign.configure({ types: ['paragraph', 'heading', 'image'], defaultAlignment: null }),

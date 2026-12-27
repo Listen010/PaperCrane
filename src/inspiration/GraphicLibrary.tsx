@@ -1,3 +1,4 @@
+import { assetUrl } from '../lib/assets'
 import { useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Download, LoaderCircle, PictureInPicture2, Search } from 'lucide-react'
 import { saveGraphicSet } from './graphicSet'
@@ -294,7 +295,7 @@ export function GraphicLibrary({ initial, attach, busy, error, replace, useImage
                 <a target="_blank" rel="noreferrer" href={graphicPage(current.provider)}>
                   图形来源
                 </a>
-                <a target="_blank" rel="noreferrer" href="/graphics/LICENSES.txt">
+                <a target="_blank" rel="noreferrer" href={assetUrl('/graphics/LICENSES.txt')}>
                   {current.license} 许可
                 </a>
                 {!attach && (

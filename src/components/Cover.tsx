@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -527,7 +528,7 @@ export function Cover({ fromArticle = false }: { fromArticle?: boolean } = {}) {
           </button>
           {assets.map((src, i) => (
             <button aria-pressed={bg === src} key={i} onClick={() => changeBG(src)}>
-              <img src={src} alt={'背景 ' + (i + 1)} />
+              <img src={imageUrl(src)} alt={'背景 ' + (i + 1)} />
             </button>
           ))}
           <input

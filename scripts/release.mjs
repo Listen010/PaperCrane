@@ -57,6 +57,7 @@ for (const file of [
   'src/inspiration/glyphs.ts',
   'src/content/article.ts',
   'src/content/themes.ts',
+  'src/lib/assets.ts',
   'src/lib/photos.ts',
   'src/lib/render.ts',
   'src/lib/review.ts',

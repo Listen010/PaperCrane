@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/assets'
 import { useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -383,7 +384,7 @@ export function PhotoSetDialog() {
                         aria-pressed={i >= 0}
                         onClick={() => (i >= 0 ? showItem(i) : add(1, async () => [p]))}
                       >
-                        <img src={thumbnail(p)} alt={p.attrs?.alt ?? ''} loading="lazy" />
+                        <img src={imageUrl(thumbnail(p))} alt={p.attrs?.alt ?? ''} loading="lazy" />
                         {i >= 0 && <b>{i + 1}</b>}
                       </button>
                     )
@@ -456,7 +457,7 @@ export function PhotoSetDialog() {
                   {i + 1}
                 </span>
                 <button aria-label={'选择第 ' + (i + 1) + ' 张'} onClick={() => showItem(i)}>
-                  <img src={thumbnail(p)} alt={p.attrs?.alt || ''} />
+                  <img src={imageUrl(thumbnail(p))} alt={p.attrs?.alt || ''} />
                 </button>
                 <input
                   placeholder={p.attrs?.alt || '添加图注（选填）'}
