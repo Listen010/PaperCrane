@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>纸鹤 · 文章审阅</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./read.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <b
+          ><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m2 4 10 6 10-7-7 18-4-7-7 1 4-4z" fill="#755ee2" />
+            <path d="m11 14 11-11-10 7z" fill="#4430ab" /></svg
+          >纸鹤阅稿</b
+        ><small id="expiry"></small>
+      </div>
+    </header>
+    <div id="message" role="status">正在打开文章…</div>
+    <main id="paper" hidden></main>
+    <footer id="controls" hidden>
+      <div>
+        <button id="whole">写总评</button><span>点段落加批注</span>
+        <button class="primary" id="feedback">我的批注 <b id="amount">0</b></button>
+      </div>
+    </footer>
+    <dialog id="edit" aria-labelledby="editor-title">
+      <form id="note">
+        <div class="bar">
+          <h2 id="editor-title">添加批注</h2>
+          <button type="button" data-close>取消</button>
+        </div>
+        <div id="quote" class="quote"></div>
+        <textarea
+          id="comment"
+          aria-label="批注意见"
+          maxlength="500"
+          rows="4"
+          placeholder="想让编辑核实哪一句，或怎样修改？"
+          required
+        ></textarea>
+        <div class="buttons">
+          <small>只记录意见，原文保持不变。</small><button class="primary" type="submit">加入批注</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="sheet" aria-labelledby="sheet-title">
+      <div class="bar">
+        <h2 id="sheet-title">我的批注</h2>
+        <button type="button" data-close>继续阅读</button>
+      </div>
+      <p id="hint"></p>
+      <label>署名 <input id="name" maxlength="40" placeholder="选填，默认匿名" /></label>
+      <div id="notes"></div>
+      <div id="notice" role="status"></div>
+      <div class="buttons">
+        <button id="save" class="outline">下载批注文件</button>
+        <button id="send" class="primary">发给编辑</button>
+      </div>
+    </dialog>
+    <script defer src="./read.js"></script>
+  </body>
+</html>
