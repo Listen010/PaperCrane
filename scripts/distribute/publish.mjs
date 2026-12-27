@@ -1,19 +1,22 @@
-// Runs only after the native matrix and the complete archive check. This job
+// Runs only after the platform matrix and the complete archive check. This job
 // installs no dependencies and runs no code from the downloaded archives.
-import { readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { github, releases } from './github.mjs'
 import { checksums, fingerprint, inventory } from './manifest.mjs'
-import { compare, stableTags, updateReadme, version } from './model.mjs'
+import { candidate, compare, stableTags, updateReadme, version } from './model.mjs'
+import { checkOwner, ensureTag, request } from './dispatch.mjs'
 
-export async function publish(api, { repo, tag, sha, body, files }) {
+export async function publish(api, { repo, tag, sha, body, files, automatic }) {
   version(tag)
   const marker = '<!-- papercrane-release:' + sha + ' -->'
   if (!/^[a-f0-9]{40}$/.test(sha) || !body.endsWith(marker + '\n')) throw Error('更新日志与待发布提交不符')
 
   async function checkTag() {
     let { object } = await api('/git/ref/tags/' + tag)
-    if (object.type === 'tag') ({ object } = await api('/git/tags/' + object.sha))
+    const annotation = object.type === 'tag' ? await api('/git/tags/' + object.sha) : null
+    if (automatic) checkOwner(annotation, tag, automatic.runId)
+    if (annotation) object = annotation.object
     if (object.type !== 'commit' || object.sha !== sha) throw Error('标签已变化，停止发布')
   }
   async function readme() {
@@ -33,7 +36,6 @@ export async function publish(api, { repo, tag, sha, body, files }) {
       throw Error('发布文件缺失')
   }
 
-  await checkTag()
   const list = await releases(api)
   const highest = stableTags(list)[0]
   if (highest && compare(highest, tag) > 0) throw Error('已有更新的正式版，停止发布')
@@ -41,6 +43,8 @@ export async function publish(api, { repo, tag, sha, body, files }) {
   if (release && (release.prerelease || !release.body?.includes(marker)))
     throw Error('同名版本已存在，不会覆盖')
   await readme() // Validate the managed region before any public change.
+  if (automatic) await ensureTag(api, { tag, sha, release, highest, automatic })
+  await checkTag()
   if (!release) {
     release = await api('/releases', {
       method: 'POST',
@@ -103,9 +107,17 @@ export async function publish(api, { repo, tag, sha, body, files }) {
   return release.html_url
 }
 
-export function allowPublish(env, event) {
+export function allowPublish(env, event, fallback) {
   const { GITHUB_EVENT_NAME: name, GITHUB_REF: ref, RELEASE_TAG: tag } = env
   version(tag)
+  if (name === 'workflow_dispatch') {
+    const req = request(env, event)
+    if (!req.publish) throw Error('演练没有发布权限')
+    const previous = env.PREVIOUS_TAG
+    if (typeof previous !== 'string' || tag !== candidate(previous, fallback, req.bump))
+      throw Error('目标版本不符合本次选定的升级幅度')
+    return { runId: req.runId, previous }
+  }
   if (
     name !== 'push' ||
     ref !== 'refs/tags/' + tag ||
@@ -126,11 +138,21 @@ if (import.meta.main) {
     GH_TOKEN,
     RUNNER_TEMP: temp,
   } = process.env
-  allowPublish(process.env, JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')))
+  const automatic = allowPublish(
+    process.env,
+    JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')),
+    JSON.parse(readFileSync('package.json', 'utf8')).version,
+  )
   const files = await inventory(join(temp, 'packages'), tag)
   const sums = join(temp, 'plan', 'SHA256SUMS.txt')
   if (readFileSync(sums, 'utf8') !== checksums(files)) throw Error('待上传文件与校验清单不符')
   files.push({ name: 'SHA256SUMS.txt', path: sums, ...(await fingerprint(sums)) })
   const body = readFileSync(join(temp, 'plan', 'RELEASE_NOTES.md'), 'utf8')
-  console.log(await publish(github(repo, GH_TOKEN), { repo, tag, sha, body, files }))
+  const url = await publish(github(repo, GH_TOKEN), { repo, tag, sha, body, files, automatic })
+  console.log(url)
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      '## [' + tag + ' 已发布](' + url + ')\n\n已核验十个附件和 README 下载区。\n',
+    )
 }

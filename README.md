@@ -138,7 +138,7 @@ npm start
 
 ## 开发
 
-维护者向 GitHub 推送新的 `v主版本.次版本.修订号` 标签后，工作流会构建六个便携包、通用包、静态版和离线样册，验证后发布并更新上方下载区。[发布与演练指南](docs/版本发布.md) · [查看运行记录](https://github.com/Listen010/PaperCrane/actions/workflows/release.yml)
+维护者可在 [PaperCrane Release](https://github.com/Listen010/PaperCrane/actions/workflows/release.yml) 点击 **Run workflow**，选择 `main` 和升级幅度。默认只演练。勾选「正式发布」后，工作流会自动算出版本号，测试九个包，创建标签，发布到 GitHub Releases 并更新上方下载区。也支持直接推送版本标签。[发布与演练指南](docs/版本发布.md)
 
 ```sh
 npm ci

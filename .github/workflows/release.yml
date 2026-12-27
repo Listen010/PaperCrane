@@ -1,5 +1,5 @@
 name: PaperCrane Release
-run-name: ${{ github.event_name == 'push' && github.ref_name || '演练（不发布）' }}
+run-name: ${{ github.event_name == 'push' && github.ref_name || format('{0} · {1}', inputs.publish && '正式发布' || '演练（不发布）', inputs.version || inputs.bump) }}
 
 on:
   push:
@@ -7,8 +7,21 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
+      bump:
+        description: '升级幅度（从最新正式版自动计算）'
+        type: choice
+        required: true
+        default: '修订版本 (patch)'
+        options:
+          - '修订版本 (patch)'
+          - '小版本 (minor)'
+          - '大版本 (major)'
+      publish:
+        description: '正式发布（仅 main，创建标签、公开 Release 并更新 README）。不勾选只演练'
+        type: boolean
+        default: false
       version:
-        description: '仅演练，填写 vX.Y.Z 或留空使用下一修订号'
+        description: '仅自定义演练时填写 vX.Y.Z。自动计算请留空'
         type: string
         required: false
       native_macos:
@@ -30,6 +43,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       previous: ${{ steps.version.outputs.previous }}
+      mode: ${{ steps.version.outputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,13 +53,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: 读取标签或准备演练版本
+      - name: 确认发布方式并计算版本号
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          PREVIEW_TAG: ${{ inputs.version }}
         run: node scripts/distribute/prepare.mjs
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
       - run: npm run build:static
@@ -145,7 +158,7 @@ jobs:
           overwrite: true
 
   verify:
-    name: 验证九个压缩包并生成更新日志、校验清单和 README 预览
+    name: ${{ needs.build.outputs.tag }} · 验证九个压缩包、生成更新日志和下载预览
     needs: [build, browser, portable]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -168,6 +181,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
           PREVIOUS_TAG: ${{ needs.build.outputs.previous }}
+          RELEASE_MODE: ${{ needs.build.outputs.mode }}
         run: node scripts/distribute/collect.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -178,9 +192,16 @@ jobs:
           overwrite: true
 
   publish:
-    name: 发布到 GitHub Releases 并更新下载链接
+    name: ${{ needs.build.outputs.tag }} · 核验标签、发布 Release 并更新下载链接
     needs: [build, verify]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && !github.event.forced
+    # GITHUB_TOKEN-created tags do not start a second push workflow. Both
+    # entry points finish here, under the same lock, after all checks pass.
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag' &&
+       github.event.created && !github.event.deleted && !github.event.forced &&
+       needs.build.outputs.mode == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+       inputs.publish == true && inputs.version == '' && needs.build.outputs.mode == 'automatic')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -206,8 +227,9 @@ jobs:
         with:
           name: release-plan
           path: ${{ runner.temp }}/plan
-      - name: 核对标签、上传草稿、逐项核验后公开并更新 README
+      - name: 创建或核对标签、上传草稿、逐项核验后公开并更新 README
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.build.outputs.previous }}
         run: node scripts/distribute/publish.mjs

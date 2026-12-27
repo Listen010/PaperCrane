@@ -30,10 +30,19 @@ export function stableTags(releases) {
     .sort((a, b) => compare(b, a))
 }
 
-export function candidate(latest, fallback) {
-  if (!latest) return 'v' + fallback
-  const [major, minor, patch] = version(latest).split('.')
-  return 'v' + major + '.' + minor + '.' + (Number(patch) + 1)
+export const levels = ['大版本 (major)', '小版本 (minor)', '修订版本 (patch)']
+
+export function candidate(latest, fallback, bump = levels[2]) {
+  const index = levels.indexOf(bump)
+  if (index < 0) throw Error('请选择大版本、小版本或修订版本')
+  const parts = version(latest || 'v' + fallback)
+    .split('.')
+    .map(Number)
+  parts[index]++
+  parts.fill(0, index + 1)
+  const next = 'v' + parts.join('.')
+  version(next)
+  return next
 }
 
 export function archiveNames(tag) {

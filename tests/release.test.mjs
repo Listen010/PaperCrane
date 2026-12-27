@@ -16,6 +16,7 @@ import {
 } from '../scripts/distribute/model.mjs'
 import { checksums, inventory } from '../scripts/distribute/manifest.mjs'
 import { allowPublish, publish } from '../scripts/distribute/publish.mjs'
+import { planDispatch, planSummary, request } from '../scripts/distribute/dispatch.mjs'
 import { officialArchive } from '../scripts/portable.mjs'
 
 const repo = 'owner/PaperCrane',
@@ -38,7 +39,7 @@ const files = [...archiveNames(tag), 'SHA256SUMS.txt'].map((name, i) => ({
 }))
 const plan = { tag, repo, sha, body, files }
 
-test('release only accepts newly created stable tags, never manual runs or moved refs', () => {
+test('tag push requires a newly created stable tag, never moved or deleted refs', () => {
   const ref = 'refs/tags/' + tag
   const push = { GITHUB_EVENT_NAME: 'push', GITHUB_REF: ref, RELEASE_TAG: tag }
   const event = { ref, created: true, deleted: false, forced: false }
@@ -59,6 +60,71 @@ test('release only accepts newly created stable tags, never manual runs or moved
     ]),
     [previous],
   )
+})
+
+const main = {
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_RUN_ID: '1234',
+  PREVIOUS_TAG: previous,
+  RELEASE_TAG: tag,
+}
+const selected = { ref: 'main', inputs: { bump: '大版本 (major)', publish: 'true', version: '' } }
+const automatic = allowPublish(main, selected)
+
+test('the three choices compute numeric upgrades, with a read-only preview by default', () => {
+  const releases = stableTags([
+    { tag_name: 'v1.2.9' },
+    { tag_name: 'v1.5.3' },
+    { tag_name: 'v2.0.0', draft: true },
+    { tag_name: 'v3.0.0', prerelease: true },
+    { tag_name: 'v5.2.1-beta' },
+  ])
+  for (const [bump, next] of [
+    ['修订版本 (patch)', 'v1.5.4'],
+    ['小版本 (minor)', 'v1.6.0'],
+    ['大版本 (major)', 'v2.0.0'],
+  ]) {
+    const req = request(main, { inputs: { bump, publish: 'false' } })
+    const dry = planDispatch(req, releases, '0.0.1')
+    assert.deepEqual(dry, { tag: next, previous, mode: 'preview' })
+    const summary = planSummary(req, dry, '0.0.1')
+    assert.ok(summary.includes('只读演练') && summary.includes(bump + ' | v1.5.3 | ' + next + ' | ✓'))
+    assert.equal(planDispatch({ ...req, publish: true }, releases).mode, 'automatic')
+    assert.deepEqual(allowPublish({ ...main, RELEASE_TAG: next }, { inputs: { bump, publish: true } }), {
+      runId: '1234',
+      previous,
+    })
+  }
+  assert.equal(planDispatch(request(main, {}), [], '0.9.9').tag, 'v0.9.10')
+  assert.equal(candidate('v1.19.99', '', '小版本 (minor)'), 'v1.20.0')
+  assert.throws(() => candidate('v1.0.999999999'))
+  const custom = request(main, { inputs: { version: 'v3.4.5' } })
+  assert.equal(planDispatch(custom, releases).tag, 'v3.4.5')
+})
+
+test('the publisher independently checks the event, branch, explicit consent and selected upgrade', () => {
+  for (const inputs of [
+    {},
+    { publish: 'true' },
+    { ...selected.inputs, publish: 'false' },
+    { ...selected.inputs, publish: false },
+    { ...selected.inputs, publish: '1' },
+    { ...selected.inputs, version: 'v2.0.0' },
+    { ...selected.inputs, bump: 'custom' },
+    { ...selected.inputs, bump: '小版本 (minor)' },
+  ])
+    assert.throws(() => allowPublish(main, { inputs }))
+  for (const env of [
+    { GITHUB_REF: 'refs/heads/work' },
+    { GITHUB_REF: 'refs/tags/v1.5.3' },
+    { GITHUB_RUN_ID: '' },
+    { RELEASE_TAG: 'v2.0.1' },
+    { PREVIOUS_TAG: undefined },
+    { GITHUB_EVENT_NAME: 'workflow_call' },
+  ])
+    assert.throws(() => allowPublish({ ...main, ...env }, selected))
+  assert.throws(() => allowPublish(main, { ...selected, ref: 'work' }))
 })
 
 test('release README confines nine downloads to the marked region and notes include direct commits', () => {
@@ -99,12 +165,42 @@ test('release inventory fails closed for missing, extra and empty files and emit
 })
 
 // In-memory GitHub adapter. No test creates a tag or sends a request.
-function remote() {
-  const state = { tag: sha, release: null, readme: original, rev: 0, ops: [], higher: false }
+function remote({ createTag = false } = {}) {
+  const state = {
+    tag: createTag ? null : sha,
+    head: sha,
+    annotation: null,
+    release: null,
+    readme: original,
+    rev: 0,
+    ops: [],
+    higher: false,
+  }
+  const tagSha = 'b'.repeat(40)
   const api = async (path, { method = 'GET', json, file } = {}) => {
     if (method !== 'GET') state.ops.push(method + ' ' + path)
-    if (path === '/git/ref/tags/' + tag) return { object: { type: 'tag', sha: 'b'.repeat(40) } }
-    if (path === '/git/tags/' + 'b'.repeat(40)) return { object: { type: 'commit', sha: state.tag } }
+    if (path === '/git/ref/heads/main') return { object: { type: 'commit', sha: state.head } }
+    if (path === '/git/matching-refs/tags/' + tag)
+      return [{ ref: 'refs/tags/' + tag + '-rc.1' }, ...(state.tag ? [{ ref: 'refs/tags/' + tag }] : [])]
+    if (path === '/git/tags' && method === 'POST') {
+      assert.equal(json.tag, tag)
+      assert.equal(json.type, 'commit')
+      assert.equal(json.object, sha)
+      state.annotation = { tag, message: json.message + '\n', sha: tagSha, object: { type: 'commit', sha } }
+      return state.annotation
+    }
+    if (path === '/git/refs' && method === 'POST') {
+      assert.equal(state.tag, null)
+      assert.deepEqual(json, { ref: 'refs/tags/' + tag, sha: tagSha })
+      state.tag = sha
+      return {}
+    }
+    if (path === '/git/ref/tags/' + tag) {
+      assert.ok(state.tag)
+      return { object: { type: 'tag', sha: tagSha } }
+    }
+    if (path === '/git/tags/' + tagSha)
+      return state.annotation || { object: { type: 'commit', sha: state.tag } }
     if (path.startsWith('/releases?'))
       return [
         ...(state.higher ? [{ tag_name: 'v2.1.0' }] : []),
@@ -171,6 +267,75 @@ test('publish checks all ten uploads before going live, then updates the current
   assert.deepEqual(state.ops.slice(-2), ['PATCH /releases/9', 'PUT /contents/README.md'])
   await publish(api, plan)
   assert.equal(state.ops.length, 13)
+})
+
+test('one dispatch creates one annotated tag, one public Release and one README change even on reruns', async () => {
+  const { state, api } = remote({ createTag: true })
+  await publish(api, { ...plan, automatic })
+  assert.deepEqual(state.ops.slice(0, 3), ['POST /git/tags', 'POST /git/refs', 'POST /releases'])
+  assert.equal(state.tag, sha)
+  assert.equal(state.release.assets.length, 10)
+  assert.equal(state.release.draft, false)
+  assert.equal(state.rev, 1)
+  assert.equal(state.ops.length, 15)
+  const refs = 'tag\t' + tag + '\t' + state.annotation.message.trimEnd()
+  const req = request(main, selected)
+  const again = planDispatch(req, [tag, previous], '1.5.3', refs)
+  assert.deepEqual(again, { tag, previous, mode: 'automatic' })
+  assert.throws(() => planDispatch(req, ['v3.0.0', tag, previous], '1.5.3', refs))
+  state.head = 'f'.repeat(40) // The README update moved main.
+  await publish(api, { ...plan, automatic })
+  assert.equal(state.ops.length, 15)
+  await assert.rejects(publish(api, { ...plan, automatic: { ...automatic, runId: '1235' } }), /不属于/)
+  assert.equal(state.ops.length, 15)
+})
+
+test('dispatch stops before writes on a stale base, changed main, occupied tag or invalid README', async () => {
+  const req = request(main, selected)
+  for (const ref of ['tag\tv2.0.0\tother', 'commit\tv2.0.0\tlightweight'])
+    assert.throws(() => planDispatch(req, [previous], '1.5.3', ref), /已存在/)
+  for (const defaults of [{ head: 'c'.repeat(40) }, { tag: sha }, { readme: 'invalid' }, { higher: true }]) {
+    const { state, api } = remote({ createTag: true })
+    Object.assign(state, defaults)
+    await assert.rejects(publish(api, { ...plan, automatic }))
+    assert.deepEqual(state.ops, [])
+  }
+  const { state, api } = remote({ createTag: true })
+  await assert.rejects(publish(api, { ...plan, automatic: { ...automatic, previous: 'v1.4.0' } }), /基准/)
+  assert.deepEqual(state.ops, [])
+})
+
+test('a concurrent ref creation never triggers overwrite or publication, interrupted owned tags are reusable', async () => {
+  const race = remote({ createTag: true })
+  await assert.rejects(
+    publish(
+      async (path, opts) => {
+        if (path === '/git/refs') {
+          assert.equal(opts.method, 'POST')
+          throw Error('422 Reference already exists')
+        }
+        return race.api(path, opts)
+      },
+      { ...plan, automatic },
+    ),
+    /422/,
+  )
+  assert.deepEqual(race.state.ops, ['POST /git/tags'])
+  const { state, api } = remote({ createTag: true })
+  await assert.rejects(
+    publish(
+      async (path, opts) => {
+        if (path === '/releases') throw Error('offline')
+        return api(path, opts)
+      },
+      { ...plan, automatic },
+    ),
+    /offline/,
+  )
+  assert.deepEqual(state.ops, ['POST /git/tags', 'POST /git/refs'])
+  await publish(api, { ...plan, automatic })
+  assert.equal(state.ops.length, 15)
+  assert.equal(state.release.draft, false)
 })
 
 test('release stops for a changed tag, an unrelated draft, a newer version or a missing README region', async () => {

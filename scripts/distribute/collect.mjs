@@ -95,7 +95,7 @@ const body = releaseNotes(repo, tag, previous, sha, commits)
 writeFileSync(join(plan, 'RELEASE_NOTES.md'), body)
 writeFileSync(join(plan, 'README.preview.md'), preview)
 writeFileSync(join(plan, 'SHA256SUMS.txt'), checksums(files))
-const dry = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+const dry = process.env.RELEASE_MODE === 'preview'
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
