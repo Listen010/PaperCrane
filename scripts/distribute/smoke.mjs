@@ -22,12 +22,29 @@ const scratch = mkdtempSync(join(tmp, 'papercrane-smoke-'))
 const root = join(scratch, prefix)
 const file = (path) => readFileSync(join(root, path))
 try {
-  if (win) execFileSync('tar.exe', ['-xf', archive, '-C', scratch])
-  else if (process.platform === 'darwin') execFileSync('ditto', ['-x', '-k', archive, scratch])
+  if (win) {
+    // Windows tar.exe can skip UTF-8 entries on English-language runners.
+    // Pass paths as data, and explicitly use the .NET UTF-8 ZIP decoder.
+    execFileSync(
+      'pwsh.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        "$ErrorActionPreference='Stop'; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:PC_ARCHIVE,$env:PC_UNPACK,[System.Text.Encoding]::UTF8)",
+      ],
+      {
+        env: { ...process.env, PC_ARCHIVE: archive, PC_UNPACK: scratch },
+        stdio: 'inherit',
+      },
+    )
+  } else if (process.platform === 'darwin') execFileSync('ditto', ['-x', '-k', archive, scratch])
   else execFileSync('unzip', ['-q', archive, '-d', scratch])
   assert.equal(JSON.parse(file('package.json')).version, number)
   for (const file of ['.env', 'data', 'node_modules']) assert.ok(!existsSync(join(root, file)))
   assert.ok(file('dist/THIRD_PARTY_NOTICES.txt').length)
+  assert.ok(file('examples/城南端午.txt').length)
+  assert.ok(file('docs/部署与维护.md').length)
   if (!generic) {
     assert.ok(file('启动说明.txt').toString().includes(number))
     const source = JSON.parse(file('runtime/SOURCE.json'))
