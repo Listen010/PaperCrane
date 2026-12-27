@@ -1,4 +1,5 @@
 import { candidate, compare, levels, version } from './model.mjs'
+import { auto, decide, decisionReport, readHistory } from './history.mjs'
 
 // Read GitHub's original event in both the read-only build and the isolated
 // publisher. An artifact or a job output alone can never opt in to publishing.
@@ -6,7 +7,7 @@ export function request(env, event) {
   const { inputs = {} } = event
   const publish = inputs.publish === 'true' || inputs.publish === true
   const bump = inputs.bump ?? (publish ? undefined : levels[2])
-  if (!levels.includes(bump)) throw Error('请选择大版本、小版本或修订版本')
+  if (bump !== auto && !levels.includes(bump)) throw Error('请选择自动判断、大版本、小版本或修订版本')
   const preview = inputs.version || ''
   if (publish) {
     if (
@@ -26,27 +27,36 @@ function tagSubject(tag, runId) {
 
 // git tag --format uses the object type, short name and annotation subject.
 // A full rerun keeps the original version even after that Release went live.
-export function planDispatch(req, stable, fallback, tagLines = '') {
+export function planDispatch(req, stable, fallback, tagLines = '', history = readHistory) {
   const { publish, bump, preview, runId } = req
   const refs = tagLines.split('\n').map((line) => line.split('\t'))
   const owned = publish
     ? refs.filter(([type, name, subject]) => type === 'tag' && subject === tagSubject(name, runId))
     : []
   if (owned.length > 1) throw Error('同一次运行对应多个标签，请检查仓库')
-  const tag = owned[0]?.[1] || preview || candidate(stable[0], fallback, bump)
-  version(tag)
-  if (stable[0] && compare(tag, stable[0]) < 0) throw Error('已有更新的正式版，停止本次运行')
-  const previous = stable.find((t) => compare(t, tag) < 0) || ''
+  const pinned = owned[0]?.[1] || preview
+  if (pinned) {
+    version(pinned)
+    if (stable[0] && compare(pinned, stable[0]) < 0) throw Error('已有更新的正式版，停止本次运行')
+  }
+  const previous = stable.find((t) => !pinned || compare(t, pinned) < 0) || ''
+  const decision = bump === auto && !preview ? decide(history(previous)) : null
+  if (decision && !decision.bump) return { tag: '', previous, mode: 'unchanged', decision }
+  const selected = decision?.bump || bump
+  const tag = pinned || candidate(previous, fallback, selected)
   if (publish) {
     if (!owned.length && (stable.includes(tag) || refs.some(([, name]) => name === tag)))
       throw Error('标签 ' + tag + ' 已存在，请检查之前的发布记录。不会移动或覆盖已有标签')
-    if (tag !== candidate(previous, fallback, bump)) throw Error('本次运行的版本与升级幅度不匹配')
+    if (tag !== candidate(previous, fallback, selected)) throw Error('本次运行的版本与升级幅度不匹配')
   }
-  return { tag, previous, mode: publish ? 'automatic' : 'preview' }
+  return { tag, previous, mode: publish ? 'automatic' : 'preview', ...(decision && { decision }) }
 }
 
-export function planSummary(req, plan, fallback) {
+export function planSummary(req, plan, fallback, repo) {
   const base = plan.previous || 'v' + fallback
+  const selected = plan.decision?.bump || req.bump
+  const report = plan.decision ? decisionReport(plan.decision, repo, base, plan.tag) : ''
+  if (plan.mode === 'unchanged') return report
   const title = req.publish ? '正式发布计划' : '只读演练'
   return [
     '## ' + title + ' · ' + plan.tag,
@@ -63,10 +73,11 @@ export function planSummary(req, plan, fallback) {
           ...levels.map((level, i) => {
             const next =
               version(base).split('.')[i] === '999999999' ? '已达上限' : candidate(base, fallback, level)
-            return `| ${level} | ${base} | ${next} | ${level === req.bump ? '✓' : ''} |`
+            return `| ${level} | ${base} | ${next} | ${level === selected ? '✓' : ''} |`
           }),
         ]),
     '',
+    report,
   ].join('\n')
 }
 

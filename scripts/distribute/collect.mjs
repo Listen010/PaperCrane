@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { checksums, inventory } from './manifest.mjs'
+import { decisionReport, readHistory, recheck } from './history.mjs'
 import { platforms, releaseNotes, updateReadme, version } from './model.mjs'
 
 const { GITHUB_REPOSITORY: repo, RELEASE_TAG: tag, PREVIOUS_TAG: previous, RUNNER_TEMP: temp } = process.env
@@ -11,8 +12,16 @@ const files = await inventory(join(temp, 'packages'), tag)
 const number = version(tag)
 const plan = join(temp, 'plan')
 mkdirSync(plan, { recursive: true })
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim()
-const sha = git('rev-parse', 'HEAD')
+const history = readHistory(previous, { strict: Boolean(process.env.RELEASE_BASE) })
+const { head: sha, commits } = history
+if (process.env.RELEASE_BASE) {
+  const fallback = JSON.parse(readFileSync('package.json', 'utf8')).version
+  const result = recheck(process.env, fallback, history)
+  writeFileSync(
+    join(plan, 'VERSION_DECISION.md'),
+    decisionReport(result, repo, previous || 'v' + fallback, tag),
+  )
+}
 const input = readFileSync('README.md', 'utf8')
 const preview = updateReadme(input, repo, tag)
 for (const file of files) {
@@ -85,12 +94,6 @@ for (const file of files) {
   }
   console.log(file.name, items.length, 'entries', file.digest)
 }
-if (previous) version(previous)
-const range = previous ? 'refs/tags/' + previous + '..HEAD' : 'HEAD'
-const commits = git('log', '--no-merges', '--format=%H%x09%s', range)
-  .split('\n')
-  .filter(Boolean)
-  .map((line) => ({ sha: line.slice(0, 40), subject: line.slice(41) }))
 const body = releaseNotes(repo, tag, previous, sha, commits)
 writeFileSync(join(plan, 'RELEASE_NOTES.md'), body)
 writeFileSync(join(plan, 'README.preview.md'), preview)

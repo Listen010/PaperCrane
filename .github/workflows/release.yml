@@ -8,11 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: '升级幅度（从最新正式版自动计算）'
+        description: '升级幅度（自动判断会分析上次正式发布以来的提交）'
         type: choice
         required: true
         default: '修订版本 (patch)'
         options:
+          - '自动判断 (auto)'
           - '修订版本 (patch)'
           - '小版本 (minor)'
           - '大版本 (major)'
@@ -33,38 +34,55 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: 测试、构建网页并打包通用版
+  plan:
+    name: 根据发布记录和提交历史确定版本
     if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted && !github.event.forced)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      TZ: Asia/Shanghai
+    timeout-minutes: 10
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       previous: ${{ steps.version.outputs.previous }}
       mode: ${{ steps.version.outputs.mode }}
+      base: ${{ steps.version.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          sparse-checkout: scripts/distribute
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
       - name: 确认发布方式并计算版本号
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/distribute/prepare.mjs
+
+  build:
+    name: 测试、构建网页并打包通用版
+    needs: plan
+    if: needs.plan.outputs.tag != '' && needs.plan.outputs.mode != 'unchanged'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Shanghai
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: node scripts/distribute/prepare.mjs
       - run: npm test
       - run: npm run build
       - run: npm run build:static
       - name: 构建通用运行包、静态站点和配图样册
-        env:
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           node scripts/distribute/package.mjs common
           node scripts/distribute/smoke.mjs common
@@ -111,7 +129,7 @@ jobs:
 
   portable:
     name: 构建并验证 ${{ matrix.target }} · ${{ matrix.runner }}
-    needs: build
+    needs: [plan, build]
     strategy:
       fail-fast: false
       matrix:
@@ -129,7 +147,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
-      RELEASE_TAG: ${{ needs.build.outputs.tag }}
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,8 +176,8 @@ jobs:
           overwrite: true
 
   verify:
-    name: ${{ needs.build.outputs.tag }} · 验证九个压缩包、生成更新日志和下载预览
-    needs: [build, browser, portable]
+    name: ${{ needs.plan.outputs.tag }} · 验证九个压缩包、生成更新日志和下载预览
+    needs: [plan, build, browser, portable]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -179,9 +197,10 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 检查文件内容、版本和许可并生成发布资料
         env:
-          RELEASE_TAG: ${{ needs.build.outputs.tag }}
-          PREVIOUS_TAG: ${{ needs.build.outputs.previous }}
-          RELEASE_MODE: ${{ needs.build.outputs.mode }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.plan.outputs.previous }}
+          RELEASE_MODE: ${{ needs.plan.outputs.mode }}
+          RELEASE_BASE: ${{ needs.plan.outputs.base }}
         run: node scripts/distribute/collect.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -192,16 +211,16 @@ jobs:
           overwrite: true
 
   publish:
-    name: ${{ needs.build.outputs.tag }} · 核验标签、发布 Release 并更新下载链接
-    needs: [build, verify]
+    name: 核验标签、发布 Release 并更新下载链接
+    needs: [plan, verify]
     # GITHUB_TOKEN-created tags do not start a second push workflow. Both
     # entry points finish here, under the same lock, after all checks pass.
     if: >-
       (github.event_name == 'push' && github.ref_type == 'tag' &&
        github.event.created && !github.event.deleted && !github.event.forced &&
-       needs.build.outputs.mode == 'tag') ||
+       needs.plan.outputs.mode == 'tag') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-       inputs.publish == true && inputs.version == '' && needs.build.outputs.mode == 'automatic')
+       inputs.publish == true && inputs.version == '' && needs.plan.outputs.mode == 'automatic')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -212,6 +231,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           sparse-checkout: scripts/distribute
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -230,6 +250,7 @@ jobs:
       - name: 创建或核对标签、上传草稿、逐项核验后公开并更新 README
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.build.outputs.tag }}
-          PREVIOUS_TAG: ${{ needs.build.outputs.previous }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.plan.outputs.previous }}
+          RELEASE_BASE: ${{ needs.plan.outputs.base }}
         run: node scripts/distribute/publish.mjs

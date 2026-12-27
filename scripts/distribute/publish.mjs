@@ -6,6 +6,7 @@ import { github, releases } from './github.mjs'
 import { checksums, fingerprint, inventory } from './manifest.mjs'
 import { candidate, compare, stableTags, updateReadme, version } from './model.mjs'
 import { checkOwner, ensureTag, request } from './dispatch.mjs'
+import { auto, recheck } from './history.mjs'
 
 export async function publish(api, { repo, tag, sha, body, files, automatic }) {
   version(tag)
@@ -107,15 +108,16 @@ export async function publish(api, { repo, tag, sha, body, files, automatic }) {
   return release.html_url
 }
 
-export function allowPublish(env, event, fallback) {
+export function allowPublish(env, event, fallback, history) {
   const { GITHUB_EVENT_NAME: name, GITHUB_REF: ref, RELEASE_TAG: tag } = env
   version(tag)
   if (name === 'workflow_dispatch') {
     const req = request(env, event)
     if (!req.publish) throw Error('演练没有发布权限')
     const previous = env.PREVIOUS_TAG
-    if (typeof previous !== 'string' || tag !== candidate(previous, fallback, req.bump))
-      throw Error('目标版本不符合本次选定的升级幅度')
+    if (typeof previous !== 'string') throw Error('缺少基准版本')
+    if (req.bump === auto) recheck(env, fallback, history)
+    else if (tag !== candidate(previous, fallback, req.bump)) throw Error('目标版本不符合本次选定的升级幅度')
     return { runId: req.runId, previous }
   }
   if (

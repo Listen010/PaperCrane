@@ -138,7 +138,7 @@ npm start
 
 ## 开发
 
-维护者可在 [PaperCrane Release](https://github.com/Listen010/PaperCrane/actions/workflows/release.yml) 点击 **Run workflow**，选择 `main` 和升级幅度。默认只演练。勾选「正式发布」后，工作流会自动算出版本号，测试九个包，创建标签，发布到 GitHub Releases 并更新上方下载区。也支持直接推送版本标签。[发布与演练指南](docs/版本发布.md)
+维护者可在 [PaperCrane Release](https://github.com/Listen010/PaperCrane/actions/workflows/release.yml) 点击 **Run workflow**，选择 `main` 和「自动判断 (auto)」。工作流会根据上次正式版以来的提交计算版本号，并在 **Summary** 列出依据。也可以手选修订、小版本或大版本。默认只演练，勾选「正式发布」才会在九个包全部通过检查后创建标签、发布 Release 并更新上方下载区。[发布与演练指南](docs/版本发布.md)
 
 ```sh
 npm ci

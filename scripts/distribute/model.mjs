@@ -111,10 +111,14 @@ export function updateReadme(text, repo, tag) {
   )
 }
 
+export function isDownloadRefresh(subject) {
+  return /^docs: refresh PaperCrane downloads for v\d+\.\d+\.\d+$/.test(subject)
+}
+
 export function releaseNotes(repo, tag, previous, sha, commits) {
   const base = 'https://github.com/' + repo
   const notes = commits
-    .filter((c) => !c.subject.startsWith('docs: refresh PaperCrane downloads for v'))
+    .filter((c) => !isDownloadRefresh(c.subject))
     .map(
       (c) =>
         '- `' +

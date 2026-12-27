@@ -37,15 +37,17 @@ if (!tag) {
       : ''
     plan = planDispatch(req, tags, pkg.version, refs)
     tag = plan.tag
-    if (summary) appendFileSync(summary, planSummary(req, plan, pkg.version))
+    if (summary) appendFileSync(summary, planSummary(req, plan, pkg.version, repo))
   }
-  appendFileSync(output, 'tag=' + tag + '\nprevious=' + plan.previous + '\nmode=' + plan.mode + '\n')
-  console.log('版本计划', plan)
+  const { previous, mode, decision } = plan
+  appendFileSync(output, `tag=${tag}\nprevious=${previous}\nmode=${mode}\nbase=${decision?.base || ''}\n`)
+  console.log('版本计划', { tag, previous, mode })
+  if (decision) console.log('自动判断', decision.bump || '没有变更', '有效提交', decision.entries.length)
+} else {
+  // Only stamp disposable build checkouts, never the planning checkout.
+  pkg.version = version(tag)
+  const readme = updateReadme(readFileSync('README.md', 'utf8'), repo, tag)
+  writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+  writeFileSync('README.md', readme)
+  console.log('构建版本', tag)
 }
-// Stamp only the disposable checkout. The site, API, launcher, album and ZIP
-// names all read package.json, even if the tag was the only version change.
-pkg.version = version(tag)
-const readme = updateReadme(readFileSync('README.md', 'utf8'), repo, tag)
-writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
-writeFileSync('README.md', readme)
-console.log('构建版本', tag)
