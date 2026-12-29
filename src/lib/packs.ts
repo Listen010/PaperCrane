@@ -43,8 +43,30 @@ export type Library = {
   uploads: Pack['images']
 }
 export const emptyLibrary: Library = { saved: [], stars: [], snippets: [], packs: [], uploads: [] }
+// Templates persisted before title cards and frames have no suite fields.
+// Upgrade both sides of a pack rollback in memory, without rewriting the library.
+function restoreLibrary(value?: Partial<Library>): Library {
+  const library = { ...emptyLibrary, ...value }
+  const restore = (tpl: PersonalTemplate): PersonalTemplate => ({
+    ...tpl,
+    settings: cleanSettings(tpl.settings),
+    ...(tpl.sample && {
+      sample: { ...tpl.sample, settings: cleanSettings(tpl.sample.settings ?? tpl.settings) },
+    }),
+  })
+  const pack = (p: Pack) => ({ ...p, templates: p.templates.map(restore) })
+  return {
+    ...library,
+    saved: library.saved.map(restore),
+    packs: library.packs.map((inst) => ({
+      ...inst,
+      current: pack(inst.current),
+      ...(inst.previous && { previous: pack(inst.previous) }),
+    })),
+  }
+}
 export async function loadLibrary(): Promise<Library> {
-  return { ...emptyLibrary, ...(await resources.get<Library>('library-v1')) }
+  return restoreLibrary(await resources.get<Library>('library-v1'))
 }
 export async function persist(lib: Library) {
   await resources.put('library-v1', lib)

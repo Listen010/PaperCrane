@@ -62,6 +62,7 @@ for (const file of [
   'src/lib/render.ts',
   'src/lib/review.ts',
   'src/lib/styles.ts',
+  'src/lib/decoration.ts',
 ]) {
   put(file, await readFile(file), /\.(command|sh)$/.test(file))
 }

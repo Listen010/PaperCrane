@@ -15,8 +15,20 @@ import {
 import { copyImage, saveImage } from '../lib/export'
 import { cleanCredits, pageOf, sourceNames } from '../inspiration/sources'
 import { useStudio } from '../studio'
-import { byTheme, fontLabels, headings, palette, quotes, rules, type Alignment } from '../content/themes'
-import { currentBlock, patchBlock } from '../lib/editor'
+import {
+  bodyCards,
+  byTheme,
+  fontLabels,
+  frames,
+  headings,
+  palette,
+  quotes,
+  rules,
+  titleCards,
+  transitions,
+  type Alignment,
+} from '../content/themes'
+import { applySuite, currentBlock, patchBlock } from '../lib/editor'
 import { IconButton, Select, Slider, Stepper, Switch, ColorField, Swatches } from './ui'
 export function Alignments({
   value,
@@ -85,7 +97,7 @@ function AllOptions() {
     open,
   } = useStudio()
   const reset = () => {
-    update(byTheme(s.theme).settings, true)
+    applySuite(editor, byTheme(s.theme).settings)
     notify('已恢复模板默认值', '撤销', () => editor.commands.undo())
   }
   return (
@@ -100,6 +112,65 @@ function AllOptions() {
         </div>
         <Swatches value={s.accent} colors={palette} onChange={(accent) => update({ accent })} />
       </section>
+      <Group label="卡片与装饰">
+        <Row label="主标题">
+          <Select
+            label="主标题卡片"
+            value={s.titleCard}
+            options={titleCards}
+            onChange={(titleCard) => update({ titleCard })}
+          />
+        </Row>
+        <Row label="章节卡片">
+          <Select
+            label="章节标题卡片"
+            value={s.chapterCard}
+            options={titleCards}
+            onChange={(chapterCard) => update({ chapterCard })}
+          />
+        </Row>
+        <Row label="标题条">
+          <Select
+            label="小标题样式"
+            value={s.heading}
+            options={headings}
+            onChange={(heading) =>
+              update({
+                heading,
+                ...(s.numbering === 'none' &&
+                  ['number', 'badge', 'circle'].includes(heading) && { numbering: 'decimal' as const }),
+              })
+            }
+          />
+        </Row>
+        <Row label="正文卡片">
+          <Select
+            label="正文卡片"
+            value={s.bodyCard}
+            options={bodyCards}
+            onChange={(bodyCard) => update({ bodyCard })}
+          />
+        </Row>
+        <Row label="图片相框">
+          <Select
+            label="图片相框"
+            value={s.imageFrame}
+            options={frames}
+            onChange={(imageFrame) => update({ imageFrame })}
+          />
+        </Row>
+        <Row label="自动分隔">
+          <Select
+            label="自动分隔"
+            value={s.transition}
+            options={transitions}
+            onChange={(transition) => update({ transition })}
+          />
+        </Row>
+        <Row label="分隔样式">
+          <Select label="分割线样式" value={s.rule} options={rules} onChange={(rule) => update({ rule })} />
+        </Row>
+      </Group>
       <Group label="正文排版">
         <Row label="字体">
           <Select
@@ -181,14 +252,6 @@ function AllOptions() {
             onChange={(titleAlign) => update({ titleAlign })}
           />
         </Row>
-        <Row label="小标题">
-          <Select
-            label="小标题样式"
-            value={s.heading}
-            options={headings}
-            onChange={(heading) => update({ heading })}
-          />
-        </Row>
         <Row label="标题字号">
           <Stepper
             label="小标题字号"
@@ -208,9 +271,6 @@ function AllOptions() {
         </Row>
         <Row label="引用">
           <Select label="引用样式" value={s.quote} options={quotes} onChange={(quote) => update({ quote })} />
-        </Row>
-        <Row label="分割线">
-          <Select label="分割线样式" value={s.rule} options={rules} onChange={(rule) => update({ rule })} />
         </Row>
         <Row label="背景色">
           <ColorField label="文章背景色" value={s.page} onChange={(page) => update({ page })} />
@@ -234,9 +294,18 @@ function PartOptions() {
   const { node, index } = currentBlock(editor)
   const attrs = node.attrs
   const patch = (a: Record<string, unknown>) => patchBlock(editor, a)
+  const frameOptions = { '': '跟随模板', ...frames }
   if (node.type.name === 'photoSet')
     return (
       <Group label={'组图 · ' + node.childCount + ' 张'}>
+        <Row label="相框">
+          <Select
+            label="组图相框"
+            options={frameOptions}
+            value={attrs.frame ?? ''}
+            onChange={(frame) => patch({ frame: frame || null })}
+          />
+        </Row>
         <button className="soft-btn wide" onClick={() => open('photos')}>
           编辑组图
         </button>
@@ -284,6 +353,14 @@ function PartOptions() {
         )}
         <Row label="对齐">
           <Alignments image value={a.textAlign || 'center'} change={(textAlign) => image({ textAlign })} />
+        </Row>
+        <Row label="相框">
+          <Select
+            label="局部相框"
+            options={frameOptions}
+            value={a.frame ?? ''}
+            onChange={(frame) => image({ frame: frame || null })}
+          />
         </Row>
         <Slider
           label="宽度 (%)"
@@ -333,9 +410,9 @@ function PartOptions() {
         <Row label="样式">
           <Select
             label="选择分割线"
-            options={rules}
-            value={attrs.variant ?? s.rule}
-            onChange={(variant) => patch({ variant })}
+            options={{ '': '跟随模板', ...rules }}
+            value={attrs.variant ?? ''}
+            onChange={(variant) => patch({ variant: variant || null })}
           />
         </Row>
       </Group>
@@ -369,6 +446,26 @@ function PartOptions() {
           ]
         }
       >
+        {node.type.name === 'paragraph' && (
+          <Row label="正文卡片">
+            <Select
+              options={{ '': '跟随模板', ...bodyCards }}
+              label="局部正文卡片"
+              value={attrs.card ?? ''}
+              onChange={(card) => patchBlock(editor, { card: card || null }, 'paragraph')}
+            />
+          </Row>
+        )}
+        {node.type.name === 'heading' && (
+          <Row label="标题卡片">
+            <Select
+              options={{ '': '跟随模板', ...titleCards }}
+              label="局部标题卡片"
+              value={attrs.card ?? ''}
+              onChange={(card) => patchBlock(editor, { card: card || null }, 'heading')}
+            />
+          </Row>
+        )}
         {node.type.name === 'heading' && (
           <Row label="标题样式">
             <Select
@@ -460,6 +557,7 @@ function PartOptions() {
         className="soft-btn wide"
         onClick={() =>
           patch({
+            card: null,
             variant: null,
             textAlign: null,
             fontPx: null,

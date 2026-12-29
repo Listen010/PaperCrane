@@ -42,6 +42,7 @@ import {
 import { useStudio } from '../studio'
 import { measure, nodeText } from '../content/article'
 import { fonts } from '../content/themes'
+import { afterTitle, blockSummary, titlePaint, transitionMarkup } from '../lib/decoration'
 import {
   backup,
   copyText,
@@ -343,6 +344,8 @@ export function Header({ saving }: { saving: SaveState }) {
 export function Paper() {
   const { article: a, editor: e, saveLibrary, library, perform, notify, open } = useStudio()
   const s = a.settings
+  const first = a.body.content?.[0]
+  const transition = !!a.title && afterTitle(s, first && blockSummary(first))
   const title = useRef<HTMLTextAreaElement>(null),
     page = useRef<HTMLElement>(null)
   const [handle, setHandle] = useState<{ index: number; y: number } | null>(null)
@@ -371,7 +374,7 @@ export function Paper() {
       cancelAnimationFrame(frame)
       obs.disconnect()
     }
-  }, [a.title, s.titleFont])
+  }, [a.title, s.titleFont, s.titleCard, s.inset])
   const pos = (target: Element) => {
     const el = target.closest<HTMLElement>('[data-position]')
     if (!el || !page.current?.contains(el)) return
@@ -426,24 +429,26 @@ export function Paper() {
       }}
     >
       <div className="paper-inner" style={{ paddingInline: s.inset }}>
-        <textarea
-          aria-label="文章标题"
-          className="article-title"
-          placeholder="在这里输入标题"
-          rows={1}
-          ref={title}
-          style={{ textAlign: s.titleAlign, fontFamily: fonts[s.titleFont] }}
-          value={a.title}
-          maxLength={300}
-          onChange={(ev) => updateMeta(e, { title: ev.target.value.replace(/\n/g, '') })}
-          onKeyDown={(ev) => {
-            if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) {
-              ev.preventDefault()
-              e.commands.focus('start')
-            }
-          }}
-        />
-        <div className={'byline ' + s.titleAlign}>
+        <div className="title-card" style={titlePaint(s.titleCard, s.accent)}>
+          <textarea
+            aria-label="文章标题"
+            className="article-title"
+            placeholder="在这里输入标题"
+            rows={1}
+            ref={title}
+            style={{ textAlign: s.titleAlign, fontFamily: fonts[s.titleFont] }}
+            value={a.title}
+            maxLength={300}
+            onChange={(ev) => updateMeta(e, { title: ev.target.value.replace(/\n/g, '') })}
+            onKeyDown={(ev) => {
+              if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) {
+                ev.preventDefault()
+                e.commands.focus('start')
+              }
+            }}
+          />
+        </div>
+        <div className={'byline ' + s.titleAlign} style={transition ? { marginBottom: 12 } : undefined}>
           <input
             aria-label="作者"
             placeholder="添加作者"
@@ -463,6 +468,13 @@ export function Paper() {
             onChange={(ev) => updateMeta(e, { date: ev.target.value })}
           />
         </div>
+        {transition && (
+          <div
+            aria-hidden="true"
+            className="title-transition"
+            dangerouslySetInnerHTML={{ __html: transitionMarkup(s, 'title') }}
+          />
+        )}
         <EditorContent
           editor={e}
           className="richtext"

@@ -11,6 +11,7 @@ import {
 import { byTheme, themes, type Layout } from '../content/themes'
 import { roles, probabilities, type Role } from './features'
 import { numbered } from './styles'
+import { inSuite } from './decoration'
 import model from '../content/weights.json'
 
 export type Decision = { index: number; role: Role; keyword?: string; manual?: boolean }
@@ -645,12 +646,18 @@ export function applyPlan(a: Article, plan: Plan, options = standard, layout?: L
   const content = a.body.content ?? []
   let count = 0,
     emphasis = 0
-  const styled = content.map((node, i) => {
+  const reframe = (layout?.theme ?? plan.theme) !== a.settings.theme
+  const styled = content.map((source, i) => {
+    const node = reframe ? inSuite(source) : source
     const d = decisions.get(i)
     if (!d || node.type !== 'paragraph' || node.attrs?.pcBand || node.attrs?.variant) return node
     let next = node
     if ((options.headings || d.manual) && (d.role === 'heading' || d.role === 'subheading')) {
-      next = { ...node, type: 'heading', attrs: { ...node.attrs, level: d.role === 'heading' ? 2 : 3 } }
+      next = {
+        ...node,
+        type: 'heading',
+        attrs: { ...node.attrs, card: null, level: d.role === 'heading' ? 2 : 3 },
+      }
       count++
     } else if ((options.quotes || d.manual) && d.role === 'quote') {
       next = { type: 'blockquote', content: [node] }

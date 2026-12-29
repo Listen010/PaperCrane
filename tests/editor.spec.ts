@@ -128,6 +128,10 @@ test('rich clipboard contains no editor markup and can paste into a fresh editab
   await expect(highlighted).toHaveCSS('font-weight', '700')
   await expect(highlighted).toHaveCSS('color', 'rgb(23, 131, 104)')
   await expect(other.locator('h2')).toHaveCount(3)
+  await expect(other.locator('span + h2')).toHaveCount(2)
+  await expect(other.locator('h2 + span + p')).toHaveCount(3)
+  await expect(other.locator('h2 + span + p').first()).toHaveCSS('border-left-style', 'solid')
+  await expect(other.locator('img').first()).toHaveCSS('padding-top', '7px')
   await other.close()
 })
 

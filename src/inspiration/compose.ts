@@ -165,6 +165,18 @@ export function layoutFor(i: Idea, today: string, kind: number, variant: number)
   const base = byTheme(i.theme).settings
   const colors = palettes[i.theme] ?? [base.accent, '#634aa9', '#465d95']
   const code = (hashSeed(today + '|' + idOf(i)) + variant + kind) % 3
+  // Keep the topic and its artwork, but rotate the full set of decorations
+  // when the author clicks "换设计". Exclude the starting design from both alternatives.
+  const alternatives = (
+    i.trend
+      ? ['tower', 'orbit', 'data']
+      : kind === 1
+        ? ['orange', 'book', 'red']
+        : kind === 2
+          ? ['sea', 'mint', 'hill']
+          : ['ink', 'bloom', 'tea']
+  ).filter((id) => id !== base.theme)
+  const finish = code === 0 ? base : byTheme(alternatives[code - 1]).settings
   const accent = colors[code]
   const heads: Heading[][] = i.trend
     ? [
@@ -181,6 +193,11 @@ export function layoutFor(i: Idea, today: string, kind: number, variant: number)
   const classic = !i.trend && kind === 0
   return cleanSettings({
     ...base,
+    titleCard: finish.titleCard,
+    chapterCard: finish.chapterCard,
+    bodyCard: finish.bodyCard,
+    imageFrame: finish.imageFrame,
+    transition: finish.transition,
     accent,
     heading,
     headingSize: kind === 2 ? 19 : 21,
@@ -191,7 +208,7 @@ export function layoutFor(i: Idea, today: string, kind: number, variant: number)
     titleAlign: kind === 0 && code !== 1 ? 'center' : 'left',
     leading: classic ? 2 : 1.85,
     quote: kind === 1 ? 'tint' : code === 0 ? 'center' : code === 1 ? 'card' : 'bar',
-    rule: i.tag === '节气' ? 'leaf' : code === 2 ? 'star' : code === 1 ? 'dots' : 'short',
+    rule: i.tag === '节气' && code === 0 ? 'leaf' : finish.rule,
     indent: false,
     spacing: kind === 0 ? 19 : 16,
     radius: code === 1 ? 8 : 2,

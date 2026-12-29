@@ -15,7 +15,8 @@ import { cleanCredits } from '../inspiration/sources'
 import { renderPhotos } from './render'
 import { captionOf, focusAt, photoOptions, photoLayouts } from './photos'
 import { nodeStyle, type Ornament } from './styles'
-import { defaults, type Layout } from '../content/themes'
+import { flowFor, suiteReset, transitionMarkup, type Block } from './decoration'
+import { clamp, defaults, type Layout } from '../content/themes'
 import { safeLink, toDocument, type Meta, type Article, type Node, para, bodyOf } from '../content/article'
 
 const fields = (keys: string[]): Attributes =>
@@ -33,6 +34,24 @@ const separator = ExtensionNode.create({
   renderHTML() {
     return ['section', { 'data-separator': '', role: 'separator' }]
   },
+  addNodeView() {
+    return ({ node, view }) => {
+      const dom = document.createElement('section')
+      dom.setAttribute('data-separator', '')
+      dom.setAttribute('role', 'separator')
+      dom.contentEditable = 'false'
+      function update(next: PMNode) {
+        if (next.type !== node.type) return false
+        const settings = view.state.doc.attrs.settings ?? defaults
+        const design = nodeStyle(next.toJSON(), settings)
+        if (design.ornament) dom.innerHTML = design.ornament
+        else dom.textContent = design.rule ?? ''
+        return true
+      }
+      update(node)
+      return { dom, update, ignoreMutation: () => true }
+    }
+  },
 })
 const focusAttr = (key: 'focusX' | 'focusY', attr: string) => ({
   default: null,
@@ -48,7 +67,7 @@ const photoSet = ExtensionNode.create({
   selectable: true,
   isolating: true,
   addAttributes() {
-    return fields(['layout', 'ratio', 'gutter', 'radius'])
+    return fields(['layout', 'ratio', 'gutter', 'radius', 'frame'])
   },
   parseHTML() {
     return [
@@ -75,11 +94,12 @@ const photoSet = ExtensionNode.create({
     ]
   },
   addNodeView() {
-    return ({ node }) => {
+    return ({ node, view }) => {
       const dom = document.createElement('section')
       dom.className = 'photo-set-node'
       dom.contentEditable = 'false'
-      dom.innerHTML = renderPhotos(node.toJSON())
+      const s: Layout = view.state.doc.attrs.settings ?? defaults
+      dom.innerHTML = renderPhotos(node.toJSON(), {}, s.color, s)
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.setAttribute('aria-label', '编辑组图')
@@ -111,6 +131,30 @@ function widget(pos: number, ornament: Ornament, side: number) {
 function decorate(doc: PMNode) {
   const ornaments: Decoration[] = []
   const s: Layout = doc.attrs.settings ?? defaults
+  const blocks: Block[] = []
+  doc.forEach((n) =>
+    blocks.push({ type: n.type.name, attrs: n.attrs, empty: n.isTextblock && !n.content.size }),
+  )
+  const flow = flowFor(blocks, s)
+  // Keep both non-editable marks inside the heading. They must never become
+  // selectable rows or change the correspondence between DOM rows and the draft.
+  function transition(pos: number, kind: 'above' | 'below', heading?: Block, gap = 0) {
+    const markup = transitionMarkup(s, kind, heading)
+    ornaments.push(
+      Decoration.widget(
+        pos,
+        () => {
+          const el = document.createElement('span')
+          el.innerHTML = markup
+          if (kind === 'below') el.style.top = 'calc(100% + ' + gap + 'px)'
+          el.dataset.transition = kind
+          el.setAttribute('aria-hidden', 'true')
+          return el
+        },
+        { side: kind === 'above' ? -3 : -2, key: kind + gap + markup, ignoreSelection: true, marks: [] },
+      ),
+    )
+  }
   let index = 0
   function visit(parent: PMNode, start: number, depth: number, grid: boolean) {
     parent.forEach((child, offset, i) => {
@@ -119,10 +163,23 @@ function decorate(doc: PMNode) {
       if (child.type.name === 'heading' && child.attrs.level === 2) index++
       const json =
         child.type.name === 'heading' ? child.toJSON() : { type: child.type.name, attrs: child.attrs }
-      const design = nodeStyle(json, s, { index, inside: parent.type.name, depth, grid })
+      const context = !depth ? flow[i] : undefined
+      const design = nodeStyle(json, s, { index, inside: parent.type.name, depth, grid, flow: context })
       const attrs: Record<string, string> = { style: design.css }
       if (!depth) attrs['data-position'] = String(i)
-      if (design.rule !== undefined) attrs['data-ornament'] = design.rule
+      if (context?.above || context?.below) attrs.style += 'position:relative;'
+      if (context?.above) {
+        attrs.style += 'margin-top:51px;'
+        transition(pos + 1, 'above')
+      }
+      if (context?.below) {
+        const gap = clamp(child.attrs.gap, 0, 64, 10)
+        attrs.style += 'margin-bottom:' + (gap + 16) + 'px;'
+        transition(pos + 1, 'below', blocks[i], gap)
+      }
+      // Atom views must also update when only the document's style changed.
+      if (child.type.name === 'horizontalRule') attrs['data-rule'] = s.rule + s.accent
+      if (child.type.name === 'photoSet') attrs['data-photo-theme'] = s.imageFrame + s.accent + s.color
       if (
         (child.type.name === 'blockquote' && (child.attrs.variant ?? s.quote) === 'bold') ||
         child.attrs.variant === 'tag'
@@ -176,9 +233,17 @@ const layoutExtension = Extension.create({
         attributes: fields(['variant', 'ink', 'paper', 'fontPx', 'line', 'space', 'gap', 'pad', 'indent']),
       },
       {
+        types: ['heading'],
+        attributes: fields(['card']),
+      },
+      {
+        types: ['paragraph'],
+        attributes: { card: { ...fields(['card']).card, keepOnSplit: true } },
+      },
+      {
         types: ['image'],
         attributes: {
-          ...fields(['percent', 'corner', 'gap']),
+          ...fields(['percent', 'corner', 'gap', 'frame']),
           focusX: focusAttr('focusX', 'data-pc-x'),
           focusY: focusAttr('focusY', 'data-pc-y'),
           credits: {
@@ -264,6 +329,19 @@ export function updateMeta(editor: Editor, patch: Partial<Meta>, isolate = false
   for (const [k, v] of Object.entries(patch)) tr.setDocAttribute(k, v)
   editor.view.dispatch(tr)
 }
+export function applySuite(editor: Editor, settings: Layout, keepLocal = false) {
+  const { doc, selection } = editor.state
+  const tr = closeHistory(editor.state.tr).setDocAttribute('settings', settings)
+  if (!keepLocal)
+    doc.descendants((n, pos) => {
+      if (!n.isBlock || n.attrs.pcBand) return false
+      const attrs = suiteReset({ type: n.type.name, attrs: n.attrs })
+      if (attrs) tr.setNodeMarkup(pos, undefined, attrs)
+      return ['table', 'tableRow', 'tableHeader', 'tableCell', 'photoSet'].includes(n.type.name)
+    })
+  if (selection instanceof NodeSelection) tr.setSelection(NodeSelection.create(tr.doc, selection.from))
+  editor.view.dispatch(tr)
+}
 export function setArticle(editor: Editor, article: Article) {
   const next = editor.schema.nodeFromJSON(toDocument(article))
   next.check()
@@ -334,16 +412,18 @@ export function putBlocks(editor: Editor, nodes: Node[]) {
   editor.view.dispatch(tr)
   goTo(editor, index)
 }
-export function patchBlock(editor: Editor, props: Record<string, unknown>) {
+export function patchBlock(editor: Editor, props: Record<string, unknown>, only?: string) {
   const { node, pos } = currentBlock(editor)
   const { selection } = editor.state
-  const tr = editor.state.tr
+  const tr = only ? closeHistory(editor.state.tr) : editor.state.tr
   if (selection.empty || selection instanceof NodeSelection) {
+    if (only && node.type.name !== only) return
     tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...props })
     if (selection instanceof NodeSelection) tr.setSelection(NodeSelection.create(tr.doc, selection.from))
   } else {
     editor.state.doc.nodesBetween(selection.from, selection.to, (n, p, parent) => {
       if (parent?.type.name === 'doc') {
+        if (only && n.type.name !== only) return false
         tr.setNodeMarkup(p, undefined, { ...n.attrs, ...props })
         return false
       }

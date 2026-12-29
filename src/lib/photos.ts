@@ -1,5 +1,5 @@
 import { bodyOf, para, safeImage, type Article, type Node } from '../content/article.ts'
-import { clamp } from '../content/themes.ts'
+import { clamp, frames, type Frame } from '../content/themes.ts'
 
 export const photoLayouts = [
   ['spread', '一大两小'],
@@ -14,9 +14,12 @@ export type PhotoOptions = {
   ratio: (typeof ratios)[number]
   gutter: number
   radius: number
+  frame?: Frame
 }
 export function photoOptions(attrs: Node['attrs'] = {}): PhotoOptions {
   return {
+    ...(typeof attrs.frame === 'string' &&
+      Object.hasOwn(frames, attrs.frame) && { frame: attrs.frame as Frame }),
     layout: photoLayouts.find(([key]) => key === attrs.layout)?.[0] ?? 'spread',
     ratio: ratios.find((key) => key === attrs.ratio) ?? '4:3',
     gutter: Math.round(clamp(attrs.gutter, 0, 24, 6)),
@@ -67,6 +70,8 @@ export function makePhotos(images: Node[], opts: PhotoOptions): Node {
 export function splitPhotos(group: Node): Node[] {
   return (group.content ?? []).flatMap((image) => {
     const { caption, focusX: _x, focusY: _y, ...attrs } = image.attrs ?? {}
+    const frame = photoOptions(group.attrs).frame
+    if (frame) attrs.frame = frame
     const picture = { ...image, attrs }
     const label = captionOf(caption)
     return label ? [picture, para(label, 'caption')] : [picture]

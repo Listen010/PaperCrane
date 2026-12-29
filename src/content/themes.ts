@@ -39,6 +39,14 @@ export const quotes = {
 }
 export type Quote = keyof typeof quotes
 export const rules = {
+  sprig: '新叶双线',
+  diamond: '方形小印',
+  rails: '刻度线',
+  beads: '串珠',
+  petals: '双瓣花',
+  steps: '像素阶梯',
+  knot: '同心结',
+  pin: '圆点短杠',
   hair: '细线',
   dots: '三点',
   star: '星芒',
@@ -49,7 +57,85 @@ export const rules = {
   wave: '波纹',
 }
 export type Rule = keyof typeof rules
-export type Layout = {
+export const titleCards = {
+  none: '无底板',
+  tab: '侧签浅底',
+  cloud: '柔色圆角',
+  band: '实色通栏',
+  seal: '双线印笺',
+  ticket: '虚线票根',
+  cap: '顶栏色块',
+  poster: '错位厚边',
+  pill: '圆弧胶囊',
+  folio: '上下双栏',
+}
+export const bodyCards = {
+  none: '无边框',
+  outline: '细边白卡',
+  wash: '浅底圆角',
+  rail: '侧边色签',
+  letter: '双线信纸',
+  stitch: '虚线便笺',
+  inset: '上下横线',
+  shadow: '硬边投影',
+  column: '双侧书栏',
+}
+export const frames = {
+  none: '无相框',
+  mat: '留白画框',
+  keyline: '细线描边',
+  double: '双线装裱',
+  film: '电影宽幕',
+  instant: '拍立得',
+  tint: '彩色衬纸',
+  stamp: '邮票齿边',
+  print: '版画厚边',
+}
+export const transitions = {
+  all: '章节与标题',
+  chapters: '仅章节之间',
+  titles: '仅标题下方',
+  none: '不自动添加',
+}
+export type TitleCard = keyof typeof titleCards
+export type BodyCard = keyof typeof bodyCards
+export type Frame = keyof typeof frames
+type Suite = {
+  titleCard: TitleCard
+  chapterCard: TitleCard
+  bodyCard: BodyCard
+  imageFrame: Frame
+  transition: keyof typeof transitions
+}
+function suite(
+  titleCard: TitleCard,
+  chapterCard: TitleCard,
+  bodyCard: BodyCard,
+  imageFrame: Frame,
+  transition: Suite['transition'] = 'all',
+): Suite {
+  return { titleCard, chapterCard, bodyCard, imageFrame, transition }
+}
+// All renderers, including imported and generated editions, inherit the same set.
+const suites = {
+  hill: suite('tab', 'cloud', 'outline', 'mat'),
+  sea: suite('cap', 'tab', 'rail', 'tint', 'titles'),
+  bloom: suite('pill', 'folio', 'wash', 'instant'),
+  tower: suite('band', 'cap', 'inset', 'keyline'),
+  ink: suite('seal', 'folio', 'column', 'double', 'chapters'),
+  orange: suite('poster', 'pill', 'stitch', 'instant'),
+  orbit: suite('band', 'tab', 'rail', 'film'),
+  dusk: suite('folio', 'cloud', 'inset', 'film', 'titles'),
+  paper: suite('folio', 'cap', 'none', 'keyline', 'chapters'),
+  book: suite('ticket', 'tab', 'stitch', 'stamp'),
+  red: suite('band', 'seal', 'letter', 'double'),
+  tea: suite('seal', 'tab', 'outline', 'stamp', 'titles'),
+  mint: suite('cloud', 'pill', 'wash', 'tint'),
+  data: suite('cap', 'band', 'column', 'mat', 'chapters'),
+  snow: suite('cloud', 'ticket', 'outline', 'instant'),
+  pixel: suite('poster', 'poster', 'shadow', 'print'),
+}
+export type Layout = Suite & {
   theme: string
   accent: string
   color: string
@@ -84,6 +170,7 @@ export type Theme = {
   tags: string
 }
 export const defaults: Layout = {
+  ...suites.hill,
   theme: 'hill',
   accent: '#178368',
   color: '#373d43',
@@ -100,14 +187,14 @@ export const defaults: Layout = {
   heading: 'number',
   headingSize: 21,
   quote: 'tint',
-  rule: 'leaf',
+  rule: 'sprig',
   numbering: 'decimal',
   imageGap: 18,
   titleAlign: 'left',
   titleFont: 'sans',
 }
 function theme(
-  id: string,
+  id: keyof typeof suites,
   name: string,
   label: string,
   genre: Genre,
@@ -127,6 +214,7 @@ function theme(
     tags,
     settings: {
       ...defaults,
+      ...suites[id],
       theme: id,
       accent,
       heading,
@@ -146,7 +234,7 @@ export const themes: Theme[] = [
     '#178368',
     'number',
     'tint',
-    'leaf',
+    'sprig',
     {},
     '清新 绿色 旅行 散文 文艺',
   ),
@@ -170,7 +258,7 @@ export const themes: Theme[] = [
     '#c9607a',
     'center',
     'center',
-    'star',
+    'petals',
     { titleAlign: 'center', titleFont: 'serif', font: 'serif', leading: 2, radius: 12 },
     '粉色 春天 文艺',
   ),
@@ -182,7 +270,7 @@ export const themes: Theme[] = [
     '#315ab9',
     'badge',
     'tint',
-    'hair',
+    'rails',
     { radius: 0, tracking: 0, headingSize: 20 },
     '蓝色 科技 公司 政务 新闻',
   ),
@@ -194,7 +282,7 @@ export const themes: Theme[] = [
     '#54665e',
     'bracket',
     'center',
-    'dots',
+    'diamond',
     { titleFont: 'serif', font: 'serif', leading: 2, inset: 8, radius: 0, titleAlign: 'center' },
     '水墨 国风 诗词 文艺',
   ),
@@ -206,7 +294,7 @@ export const themes: Theme[] = [
     '#dc671c',
     'circle',
     'card',
-    'star',
+    'beads',
     { headingSize: 20, radius: 14 },
     '橙色 运动 青春 校园',
   ),
@@ -218,7 +306,7 @@ export const themes: Theme[] = [
     '#7053d7',
     'fill',
     'card',
-    'dash',
+    'steps',
     { radius: 10, spacing: 18 },
     '紫色 数码 互联网 产品',
   ),
@@ -266,7 +354,7 @@ export const themes: Theme[] = [
     '#bd3635',
     'flag',
     'bold',
-    'star',
+    'knot',
     { titleAlign: 'center', titleFont: 'serif', numbering: 'chinese' },
     '春节 红色 节日 国庆',
   ),
@@ -278,7 +366,7 @@ export const themes: Theme[] = [
     '#897044',
     'dot',
     'center',
-    'short',
+    'sprig',
     { font: 'kai', titleFont: 'serif', size: 17, inset: 4, radius: 2 },
     '秋天 茶道 生活 美食',
   ),
@@ -290,7 +378,7 @@ export const themes: Theme[] = [
     '#188d8c',
     'badge',
     'card',
-    'dots',
+    'pin',
     { headingSize: 20, radius: 12 },
     '清新 教程 医疗',
   ),
@@ -302,7 +390,7 @@ export const themes: Theme[] = [
     '#173b60',
     'stroke',
     'tint',
-    'hair',
+    'rails',
     { radius: 0, tracking: 0.2, leading: 1.8 },
     '总结 报告 政务 财经',
   ),
@@ -326,7 +414,7 @@ export const themes: Theme[] = [
     '#8e449a',
     'circle',
     'dashed',
-    'dash',
+    'steps',
     { titleAlign: 'center', radius: 2 },
     '游戏 活动',
   ),
@@ -365,6 +453,11 @@ export function cleanSettings(value: Partial<Layout>): Layout {
   const s = byTheme(value.theme || '').settings
   return {
     theme: s.theme,
+    titleCard: pick(value.titleCard, titleCards, s.titleCard),
+    chapterCard: pick(value.chapterCard, titleCards, s.chapterCard),
+    bodyCard: pick(value.bodyCard, bodyCards, s.bodyCard),
+    imageFrame: pick(value.imageFrame, frames, s.imageFrame),
+    transition: pick(value.transition, transitions, s.transition),
     accent: hex(value.accent, s.accent),
     color: hex(value.color, s.color),
     page: hex(value.page, s.page),
@@ -384,6 +477,6 @@ export function cleanSettings(value: Partial<Layout>): Layout {
     headingSize: clamp(value.headingSize, 15, 34, s.headingSize),
     imageGap: clamp(value.imageGap, 0, 48, s.imageGap),
     numbering: pick(value.numbering, ['decimal', 'chinese', 'letter', 'none'] as const, s.numbering),
-    titleAlign: value.titleAlign === 'center' ? 'center' : 'left',
+    titleAlign: pick(value.titleAlign, ['left', 'center'] as const, s.titleAlign),
   }
 }

@@ -1,6 +1,7 @@
 import { imageUrl } from './assets'
 import type { Node } from '../content/article'
-import { hex } from '../content/themes'
+import { hex, type Layout } from '../content/themes'
+import { frameOf, frameSpec } from './decoration'
 import { combinedCredits } from '../inspiration/sources'
 import { photoOptions, captionOf, photoRows, focusAt, maxPhotos } from './photos'
 
@@ -32,7 +33,8 @@ async function open(src: string) {
   })
   return bitmap
 }
-export async function rasterGroup(n: Node, paper: string, ink: string) {
+export async function rasterGroup(n: Node, settings: Layout) {
+  const { page: paper, color: ink } = settings
   const items = n.content ?? []
   if (n.type !== 'photoSet' || items.length < 2 || items.length > maxPhotos)
     throw Error('请先选择 2 至 12 张图片')
@@ -61,11 +63,22 @@ export async function rasterGroup(n: Node, paper: string, ink: string) {
       const cells = row.map((pic, j) => {
         const a = pic.attrs!
         const bitmap = sources.get(a.src)!
-        const height = Math.max(1, width * (keep ? bitmap.height / bitmap.width : h / w))
+        const frame = frameSpec(frameOf(n.attrs?.frame ? n : pic, settings), settings.accent, true)
+        const padX = frame.stroke + frame.pad
+        const padY = padX + frame.side
+        const height = Math.max(
+          1,
+          keep
+            ? ((width - 2 * padX) * bitmap.height) / bitmap.width + 2 * padY + frame.foot
+            : (width * h) / w,
+        )
         const labels = wrap(ctx, captionOf(a.caption), width - 4)
         const extra = labels.length ? labels.length * captionLine + 6 : 0
         return {
           bitmap,
+          frame,
+          padX,
+          padY,
           x: (width + gutter) * j,
           y: top,
           width,
@@ -92,24 +105,51 @@ export async function rasterGroup(n: Node, paper: string, ink: string) {
     ctx.textBaseline = 'middle'
     ctx.fillStyle = hex(ink, '#5e6370')
     for (const cell of cells) {
-      const { bitmap, width, height, x, y, xf, yf, labels } = cell
-      const scale = Math.max(width / bitmap.width, height / bitmap.height)
-      const sw = width / scale,
-        sh = height / scale
+      const { bitmap, width, height, x, y, xf, yf, labels, frame, padX, padY } = cell
+      const innerWidth = width - 2 * padX,
+        innerHeight = height - 2 * padY - frame.foot
+      const scale = Math.max(innerWidth / bitmap.width, innerHeight / bitmap.height)
+      const sw = innerWidth / scale,
+        sh = innerHeight / scale
       ctx.save()
       ctx.beginPath()
       ctx.roundRect(x, y, width, height, Math.min(radius, width / 2, height / 2))
       ctx.clip()
+      if (padX) {
+        ctx.fillStyle = frame.paper
+        ctx.fillRect(x, y, width, height)
+        ctx.strokeStyle = frame.color
+        if (frame.pattern === 'dashed') ctx.setLineDash([5, 4])
+        const stroke = frame.pattern === 'double' ? 1 : frame.stroke
+        if (stroke) {
+          ctx.lineWidth = stroke
+          for (const offset of frame.pattern === 'double' ? [0, frame.stroke - 1] : [0]) {
+            const inset = offset + stroke / 2
+            ctx.beginPath()
+            ctx.roundRect(
+              x + inset,
+              y + inset,
+              width - 2 * inset,
+              height - 2 * inset,
+              Math.max(0, radius - inset),
+            )
+            ctx.stroke()
+          }
+        }
+        ctx.beginPath()
+        ctx.roundRect(x + padX, y + padY, innerWidth, innerHeight, Math.max(0, radius - padX))
+        ctx.clip()
+      }
       ctx.drawImage(
         bitmap,
         Math.max(0, (bitmap.width - sw) * xf),
         Math.max(0, (bitmap.height - sh) * yf),
         sw,
         sh,
-        x,
-        y,
-        width,
-        height,
+        x + padX,
+        y + padY,
+        innerWidth,
+        innerHeight,
       )
       ctx.restore()
       labels.forEach((line, k) =>

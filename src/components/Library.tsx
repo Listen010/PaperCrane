@@ -1,5 +1,5 @@
 import { imageUrl } from '../lib/assets'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import {
   BookOpen,
   Boxes,
@@ -29,11 +29,31 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useStudio, type Panel } from '../studio'
-import { fonts, genres, mix, themes, type Layout } from '../content/themes'
-import { bodyOf, imageNode, nodeText, type Article, type Node } from '../content/article'
+import { bodyPaint, framePaint, motif, titlePaint } from '../lib/decoration'
+import {
+  bodyCards,
+  fonts,
+  frames,
+  genres,
+  themes,
+  titleCards,
+  type Layout,
+  type Frame,
+} from '../content/themes'
+import {
+  blank,
+  bodyOf,
+  divider,
+  imageNode,
+  nodeText,
+  para,
+  titleNode,
+  type Article,
+  type Node,
+} from '../content/article'
 import { layouts, sampleStyle, styleSelection, styles, type StyleType } from '../content/blocks'
 import { IconButton, Empty, Pop, MenuItem } from './ui'
-import { blockAction, currentBlock, goTo } from '../lib/editor'
+import { applySuite, blockAction, currentBlock, goTo, patchBlock } from '../lib/editor'
 import { render } from '../lib/render'
 import { fieldNames } from '../lib/fields'
 import { TodayLaunch, ImagesLaunch } from '../inspiration/Launch'
@@ -90,89 +110,43 @@ type Tile = {
   category: string
   tags: string
 }
-function Miniature({ tile }: { tile: Tile }) {
+const Miniature = memo(function Miniature({ tile }: { tile: Tile }) {
   const s = tile.settings
-  const i = themes.findIndex((t) => t.id === s.theme)
-  const art = <img draggable={false} src={imageUrl(tile.cover)} alt="" loading="lazy" />
-  const lines = (
-    <div className="mini-lines">
-      <i />
-      <i />
-      <i />
-    </div>
-  )
-  const title = <div className="mini-title">{tile.label}</div>
-  const tag = (
-    <div className="mini-topic">
-      <i />
-      <b />
-      <i />
-    </div>
-  )
-  const layout = i % 6
+  const chapter = render({
+    ...blank(),
+    settings: { ...s, inset: 0, headingSize: 20, transition: 'none' },
+    body: bodyOf([titleNode('章节标题')]),
+  })
   return (
-    <div
-      className={'mini mini-' + layout + ' mini-' + s.theme}
-      style={{ '--c': s.accent, '--wash': mix(s.accent, 0.1), '--ff': fonts[s.titleFont] } as CSSProperties}
-    >
-      {layout === 0 ? (
-        <>
-          {art}
-          <div className="mini-pad">
-            {title}
-            {tag}
-            {lines}
-          </div>
-        </>
-      ) : layout === 1 ? (
-        <>
-          <div className="mini-pad">
-            {title}
-            {tag}
-          </div>
-          {art}
-          <div className="mini-pad">{lines}</div>
-        </>
-      ) : layout === 2 ? (
-        <>
-          <div className="mini-pad">
-            {tag}
-            {title}
-          </div>
-          {art}
-          <div className="mini-pad">{lines}</div>
-        </>
-      ) : layout === 3 ? (
-        <>
-          <div className="mini-pad">{title}</div>
-          {art}
-          <div className="mini-pad">
-            {tag}
-            {lines}
-          </div>
-        </>
-      ) : layout === 4 ? (
-        <>
-          {art}
-          <div className="mini-pad">
-            {title}
-            {tag}
-            {lines}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="mini-pad">
-            {title}
-            {tag}
-          </div>
-          {art}
-          <div className="mini-pad">{lines}</div>
-        </>
+    <div aria-hidden="true" className="mini" style={{ background: s.page, color: s.color }}>
+      <div
+        className="mini-title"
+        style={{
+          ...titlePaint(s.titleCard, s.accent),
+          textAlign: s.titleAlign,
+          fontFamily: fonts[s.titleFont],
+        }}
+      >
+        {tile.label}
+      </div>
+      <img
+        draggable={false}
+        src={imageUrl(tile.cover)}
+        alt=""
+        loading="lazy"
+        style={{ ...framePaint(s.imageFrame, s.accent, true), borderRadius: s.radius }}
+      />
+      {s.transition !== 'none' && (
+        <div className="mini-motif" dangerouslySetInnerHTML={{ __html: motif(s.rule, s.accent) }} />
       )}
+      <div className="mini-chapter" dangerouslySetInnerHTML={{ __html: chapter }} />
+      <div className="mini-copy" style={{ ...bodyPaint(s.bodyCard, s) }}>
+        <i />
+        <i />
+      </div>
     </div>
   )
-}
+})
 export function SearchBox({
   value,
   onChange,
@@ -197,11 +171,11 @@ export function SearchBox({
   )
 }
 function TemplateList({ stars = false }: { stars?: boolean }) {
-  const { article, library, saveLibrary, update, notify, perform, open, create, show, editor, confirm } =
-    useStudio()
+  const { article, library, saveLibrary, notify, perform, open, create, show, editor, confirm } = useStudio()
   const [keyword, setKeyword] = useState(''),
     [filter, setFilter] = useState('全部')
   const [chosen, setChosen] = useState('')
+  const [keepLocal, setKeepLocal] = useState(false)
   const [form, fill] = useState<Article>()
   const fromSample = (sample: Article) => {
     if (fieldNames(sample).length) fill(sample)
@@ -247,9 +221,11 @@ function TemplateList({ stars = false }: { stars?: boolean }) {
       open(`edition:${tile.key}`)
       return
     }
-    update(tile.settings, true)
+    applySuite(editor, tile.settings, keepLocal)
     setChosen(tile.key)
-    notify('已应用「' + tile.name + '」', '撤销', () => editor.commands.undo())
+    notify('已应用「' + tile.name + '」' + (keepLocal ? '，保留局部装饰' : '整套样式'), '撤销', () =>
+      editor.commands.undo(),
+    )
     if (window.innerWidth < 940) show(null)
   }
   const fav = (id: string) =>
@@ -316,69 +292,78 @@ function TemplateList({ stars = false }: { stars?: boolean }) {
           </div>
         )}
         {!!list.length ? (
-          <div className="template-grid">
-            {list.map((tile) => {
-              const active =
-                article.settings.theme === tile.settings.theme &&
-                (chosen && all.find((t) => t.key === chosen)?.settings.theme === article.settings.theme
-                  ? chosen === tile.key
-                  : tile.key === article.settings.theme)
-              const saved = library.stars.includes(tile.key)
-              return (
-                <div key={tile.key} className={'theme-tile' + (active ? ' picked' : '')}>
-                  <button
-                    className="mini-btn"
-                    title={'将「' + tile.name + '」应用到全文'}
-                    aria-label={'套用' + tile.name}
-                    aria-pressed={active}
-                    onClick={() => apply(tile)}
-                  >
-                    <Miniature tile={tile} />
-                    {tile.edition && <small className="edition-stamp">样刊</small>}
-                    {active && (
-                      <span className="mini-check">
-                        <Check size={13} strokeWidth={3} />
-                      </span>
-                    )}
-                  </button>
-                  <div className="tile-meta">
-                    <button onClick={() => apply(tile)} title={tile.name}>
-                      {tile.name}
-                    </button>
+          <>
+            <div className="suite-preference">
+              <b>整套换版</b>
+              <label title="保留手动设置的标题条、底色、卡片、相框和分隔样式">
+                <input type="checkbox" checked={keepLocal} onChange={(e) => setKeepLocal(e.target.checked)} />
+                保留局部装饰
+              </label>
+            </div>
+            <div className="template-grid">
+              {list.map((tile) => {
+                const active =
+                  article.settings.theme === tile.settings.theme &&
+                  (chosen && all.find((t) => t.key === chosen)?.settings.theme === article.settings.theme
+                    ? chosen === tile.key
+                    : tile.key === article.settings.theme)
+                const saved = library.stars.includes(tile.key)
+                return (
+                  <div key={tile.key} className={'theme-tile' + (active ? ' picked' : '')}>
                     <button
-                      aria-label={(saved ? '取消收藏' : '收藏') + tile.name}
-                      title={saved ? '取消收藏' : '收藏'}
-                      aria-pressed={saved}
-                      onClick={() => fav(tile.key)}
+                      className="mini-btn"
+                      title={'将「' + tile.name + '」应用到全文'}
+                      aria-label={'套用' + tile.name}
+                      aria-pressed={active}
+                      onClick={() => apply(tile)}
                     >
-                      <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-                  {(tile.sample || tile.category === '我的') && (
-                    <div className="tile-secondary">
-                      {tile.sample && <button onClick={() => fromSample(tile.sample!)}>从样稿新建</button>}
-                      {tile.category === '我的' && (
-                        <IconButton
-                          icon={Trash2}
-                          size={14}
-                          label="移除模板"
-                          onClick={() =>
-                            perform(async () => {
-                              if (await confirm('移除模板', '已套用的文章不受影响。', '移除'))
-                                await saveLibrary({
-                                  saved: library.saved.filter((t) => t.id !== tile.key),
-                                  defaultId: tile.key === library.defaultId ? undefined : library.defaultId,
-                                })
-                            })
-                          }
-                        />
+                      <Miniature tile={tile} />
+                      {tile.edition && <small className="edition-stamp">样刊</small>}
+                      {active && (
+                        <span className="mini-check">
+                          <Check size={13} strokeWidth={3} />
+                        </span>
                       )}
+                    </button>
+                    <div className="tile-meta">
+                      <button onClick={() => apply(tile)} title={tile.name}>
+                        {tile.name}
+                      </button>
+                      <button
+                        aria-label={(saved ? '取消收藏' : '收藏') + tile.name}
+                        title={saved ? '取消收藏' : '收藏'}
+                        aria-pressed={saved}
+                        onClick={() => fav(tile.key)}
+                      >
+                        <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
+                      </button>
                     </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+                    {(tile.sample || tile.category === '我的') && (
+                      <div className="tile-secondary">
+                        {tile.sample && <button onClick={() => fromSample(tile.sample!)}>从样稿新建</button>}
+                        {tile.category === '我的' && (
+                          <IconButton
+                            icon={Trash2}
+                            size={14}
+                            label="移除模板"
+                            onClick={() =>
+                              perform(async () => {
+                                if (await confirm('移除模板', '已套用的文章不受影响。', '移除'))
+                                  await saveLibrary({
+                                    saved: library.saved.filter((t) => t.id !== tile.key),
+                                    defaultId: tile.key === library.defaultId ? undefined : library.defaultId,
+                                  })
+                              })
+                            }
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </>
         ) : (
           <Empty icon={stars ? Heart : Search} title={stars ? '还没有收藏模板' : '没有匹配的模板'}>
             {filter === '我的' ? (
@@ -450,62 +435,252 @@ function Blocks({
     </>
   )
 }
+const categories = ['标题', '正文', '相框', '引用', '分割线'] as const
+type Category = (typeof categories)[number]
+
 function StylePanel() {
-  const { editor, article, insert, notify, library } = useStudio()
-  const [type, setType] = useState<StyleType>('标题')
+  const { editor, article, insert, notify, library, update, show } = useStudio()
+  const [type, setType] = useState<Category>('标题')
   const [mode, setMode] = useState('套用当前段')
-  const add = (variant: string) => {
+  const selected = currentBlock(editor).node
+  const single = editor.isActive('image')
+  const group = selected.type.name === 'photoSet'
+  const photo = single || group
+  useEffect(() => {
+    if (type === '相框') setMode(photo ? '选中图片' : '全文图片')
+  }, [type, photo])
+  const s = article.settings
+  const modes =
+    type === '相框'
+      ? ['选中图片', '全文图片']
+      : type === '标题'
+        ? ['套用当前段', '插入新段落', '主标题']
+        : ['套用当前段', '插入新段落']
+  const done = (message: string) => {
+    notify(message, '撤销', () => editor.commands.undo())
+    if (window.innerWidth < 940) show(null)
+  }
+  const applyFrame = (frame: Frame) => {
+    if (mode === '全文图片') {
+      update({ imageFrame: frame }, true)
+      done('已设置全文相框，局部相框保留')
+      return
+    }
+    if (group) patchBlock(editor, { frame }, 'photoSet')
+    else if (single) editor.commands.updateAttributes('image', { frame })
+    else return notify('请先选中一张图片或组图')
+    done('已设置所选图片的相框')
+  }
+  const add = (kind: StyleType, variant: string) => {
     const { node, pos, index } = currentBlock(editor)
-    const updated = styleSelection(node.toJSON(), type, variant)
+    const updated = styleSelection(node.toJSON(), kind, variant)
     if (mode === '套用当前段' && updated) {
+      if (kind === '标题' && node.type.name === 'heading') {
+        patchBlock(editor, { variant }, 'heading')
+      } else {
+        editor.view.dispatch(
+          editor.state.tr.replaceWith(pos, pos + node.nodeSize, editor.schema.nodeFromJSON(updated)),
+        )
+        goTo(editor, index)
+      }
+      done('已套用段落样式')
+    } else insert([sampleStyle(kind, variant)])
+  }
+  const addCard = (card: string) => {
+    if (mode === '主标题') {
+      update({ titleCard: card as keyof typeof titleCards }, true)
+      done('已设置文章主标题卡片')
+      return
+    }
+    const isTitle = type === '标题'
+    if (mode === '插入新段落') {
+      const sample = isTitle ? titleNode('在这里填写标题') : para('在这里输入正文')
+      insert([{ ...sample, attrs: { ...sample.attrs, card } }])
+      const { pos, node } = currentBlock(editor)
+      editor.commands.setTextSelection({ from: pos + 1, to: pos + 1 + node.content.size })
+      return
+    }
+    const { node, pos, index } = currentBlock(editor)
+    if (node.type.name === (isTitle ? 'heading' : 'paragraph')) {
+      patchBlock(editor, { card, paper: null, pad: null, ...(!isTitle && { variant: null }) }, node.type.name)
+    } else if (['heading', 'paragraph'].includes(node.type.name)) {
+      const change = {
+        type: isTitle ? 'heading' : 'paragraph',
+        attrs: { card, ...(isTitle && { level: 2 }) },
+        content: node.toJSON().content,
+      }
       editor.view.dispatch(
-        editor.state.tr.replaceWith(pos, pos + node.nodeSize, editor.schema.nodeFromJSON(updated)),
+        editor.state.tr.replaceWith(pos, pos + node.nodeSize, editor.schema.nodeFromJSON(change)),
       )
       goTo(editor, index)
-      notify('已套用段落样式', '撤销', () => editor.commands.undo())
-    } else insert([sampleStyle(type, variant)])
+    } else {
+      return notify('请选中标题或正文，或切换到「插入新段落」')
+    }
+    done(isTitle ? '已套用标题卡片' : '已套用正文卡片')
   }
+  const sample = (n: Node) =>
+    render({
+      ...blank(),
+      settings: {
+        ...s,
+        size: 15,
+        headingSize: 18,
+        inset: 0,
+        numbering: 'decimal',
+        transition: 'none',
+        page: '#ffffff',
+      },
+      body: bodyOf([n]),
+    })
+  const frameSrc = single
+    ? editor.getAttributes('image').src
+    : group
+      ? selected.firstChild?.attrs.src
+      : undefined
+  const currentFrame =
+    mode === '全文图片'
+      ? s.imageFrame
+      : ((group ? selected.attrs.frame : editor.getAttributes('image').frame) ?? s.imageFrame)
+  const isTitle = type === '标题'
+  const currentCard =
+    mode === '主标题'
+      ? s.titleCard
+      : mode !== '套用当前段' || selected.type.name !== (isTitle ? 'heading' : 'paragraph')
+        ? null
+        : (selected.attrs.card ?? (isTitle ? s.chapterCard : selected.attrs.variant ? 'none' : s.bodyCard))
   return (
     <>
-      <div className="panel-tools">
+      <div className="panel-tools style-tools">
         <div className="filters">
-          {(Object.keys(styles) as StyleType[]).map((t) => (
-            <button key={t} aria-pressed={type === t} onClick={() => setType(t)}>
+          {categories.map((t) => (
+            <button
+              key={t}
+              aria-pressed={type === t}
+              onClick={() => {
+                setType(t)
+                setMode(
+                  t === '相框'
+                    ? photo
+                      ? '选中图片'
+                      : '全文图片'
+                    : ['主标题', '选中图片', '全文图片'].includes(mode)
+                      ? '套用当前段'
+                      : mode,
+                )
+              }}
+            >
               {t}
             </button>
           ))}
         </div>
         <div className="segmented">
-          {['套用当前段', '插入新段落'].map((m) => (
-            <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+          {modes.map((m) => (
+            <button
+              key={m}
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              disabled={m === '选中图片' && !photo}
+            >
               {m}
             </button>
           ))}
         </div>
       </div>
-      <div className="panel-scroll style-list">
-        {Object.entries(styles[type]).map(([variant, name]) => (
-          <button className="style-tile" key={variant} onClick={() => add(variant)} title={name}>
-            <div
-              className="component-sample"
-              dangerouslySetInnerHTML={{
-                __html: render({
-                  ...article,
-                  settings: {
-                    ...article.settings,
-                    size: 15,
-                    headingSize: 18,
-                    inset: 0,
-                    numbering: 'decimal',
-                    page: '#ffffff',
-                  },
-                  body: bodyOf([sampleStyle(type, variant)]),
-                }),
-              }}
-            />
-            <span>{name}</span>
+      <div key={type} className="panel-scroll style-list">
+        {type === '相框' && (
+          <>
+            <div className="style-caption">图片相框</div>
+            <div className="sample-grid">
+              {Object.entries(frames).map(([frame, name]) => (
+                <button
+                  key={frame}
+                  className="sample-tile"
+                  title={name}
+                  aria-pressed={currentFrame === frame}
+                  onClick={() => applyFrame(frame as Frame)}
+                >
+                  <img
+                    src={imageUrl(frameSrc || '/art/hill.jpg')}
+                    alt=""
+                    draggable={false}
+                    style={{
+                      ...framePaint(frame as Frame, s.accent, true),
+                      borderRadius: Math.min(s.radius, 10),
+                    }}
+                  />
+                  <span>{name}</span>
+                </button>
+              ))}
+            </div>
+            <p className="style-help">选中正文图片或组图，可为它单独设置相框。</p>
+          </>
+        )}
+        {(isTitle || type === '正文') && (
+          <>
+            <div className="style-caption">
+              {mode === '主标题' ? '文章主标题' : isTitle ? '标题卡片' : '正文文本框'}
+            </div>
+            <div className="sample-grid">
+              {Object.entries(isTitle ? titleCards : bodyCards).map(([card, name]) => (
+                <button
+                  key={card}
+                  className="sample-tile"
+                  aria-pressed={card === currentCard}
+                  title={name}
+                  onClick={() => addCard(card)}
+                >
+                  {isTitle ? (
+                    <span
+                      className="sample-heading"
+                      aria-hidden="true"
+                      style={{
+                        ...titlePaint(card as keyof typeof titleCards, s.accent, mode === '主标题'),
+                        fontFamily: fonts[s.titleFont],
+                      }}
+                    >
+                      标题
+                    </span>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="sample-text"
+                      style={bodyPaint(card as keyof typeof bodyCards, s)}
+                    >
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  )}
+                  <span>{name}</span>
+                </button>
+              ))}
+            </div>
+            {type === '正文' && (
+              <p className="style-help">选中多段正文再点文本框，可以把连续段落放进同一张卡片。</p>
+            )}
+            {mode === '主标题' && (
+              <p className="style-help">复制时选「带标题和署名复制」，主标题卡片会一起带上。</p>
+            )}
+            {mode !== '主标题' && <div className="style-caption">{isTitle ? '标题条样式' : '段落样式'}</div>}
+          </>
+        )}
+        {type === '分割线' && (
+          <button className="soft-btn wide" onClick={() => insert([divider()])}>
+            <Plus size={15} />
+            插入随模板变化的分隔线
           </button>
-        ))}
+        )}
+        {type !== '相框' &&
+          mode !== '主标题' &&
+          Object.entries(styles[type]).map(([variant, name]) => (
+            <button className="style-tile" key={variant} onClick={() => add(type, variant)} title={name}>
+              <div
+                className="component-sample"
+                dangerouslySetInnerHTML={{ __html: sample(sampleStyle(type, variant)) }}
+              />
+              <span>{name}</span>
+            </button>
+          ))}
         {!!library.packs.length && <Blocks list={library.packs.flatMap((p) => p.current.blocks)} />}
       </div>
     </>

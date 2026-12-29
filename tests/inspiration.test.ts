@@ -83,6 +83,13 @@ test('every yearly template produces a local hero, useful structure, editable fi
     assert.ok(a.cover?.startsWith('/art/'))
     assert.ok(!a.title.includes('undefined') && !nodeText(a.body).includes('undefined'))
     assert.notDeepEqual(layoutFor(i, today, 0, 0), layoutFor(i, today, 0, 1))
+    for (const form of [0, 1, 2]) {
+      const finishes = [0, 1, 2].map((v) => {
+        const s = layoutFor(i, today, form, v)
+        return [s.titleCard, s.chapterCard, s.bodyCard, s.imageFrame, s.rule].join('/')
+      })
+      assert.equal(new Set(finishes).size, 3, i.name)
+    }
     assert.equal(fieldNames(a).length, 0)
     if (i.tag === '节气') titles.add(a.title)
     for (const kind of [1, 2]) {

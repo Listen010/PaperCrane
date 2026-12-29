@@ -153,7 +153,7 @@ export function sampleStyle(type: StyleType, variant: string, value?: string): N
           tag: '关注我们',
         } as Record<string, string>
       )[variant] ??
-      '在这里输入一段正文，文字将随全文主题一起换色。',
+      '在这里输入正文，样式会随模板一起变化。',
     variant,
   )
 }

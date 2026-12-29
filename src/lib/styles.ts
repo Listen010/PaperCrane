@@ -12,10 +12,27 @@ import {
   type Heading,
 } from '../content/themes.ts'
 import { nodeText, type Node } from '../content/article.ts'
+import {
+  bodyCardCss,
+  declarations,
+  frameOf,
+  framePaint,
+  headingStyleCard,
+  motif,
+  titlePaint,
+  type Flow,
+} from './decoration.ts'
 
 export type Ornament = { text: string; style: string }
-export type Style = { tag: string; css: string; before?: Ornament; after?: Ornament; rule?: string }
-type Ctx = { depth?: number; inside?: string; grid?: boolean; index?: number }
+export type Style = {
+  tag: string
+  css: string
+  before?: Ornament
+  after?: Ornament
+  rule?: string
+  ornament?: string
+}
+type Ctx = { depth?: number; inside?: string; grid?: boolean; index?: number; flow?: Flow }
 export function documentCss(s: Layout) {
   return (
     'box-sizing:border-box;max-width:100%;overflow-wrap:anywhere;word-break:break-word;background-color:' +
@@ -37,11 +54,12 @@ export function documentCss(s: Layout) {
 }
 export function titleCss(s: Layout) {
   return (
-    'line-height:1.44;font-weight:700;letter-spacing:0.3px;text-align:' +
+    'line-height:1.44;font-weight:700;letter-spacing:0.3px;text-wrap:balance;text-align:' +
     s.titleAlign +
     ';font-family:' +
     fonts[s.titleFont] +
-    ';color:#1d2129;margin:0 0 12px;'
+    ';color:#1d2129;margin:0 0 12px;' +
+    declarations(titlePaint(s.titleCard, s.accent))
   )
 }
 export const metaCss = (s: Layout) =>
@@ -133,7 +151,7 @@ function headingStyle(h: Heading, accent: string, label: string, px: number): Pa
 export function nodeStyle(
   node: Node,
   s: Layout,
-  { inside, index = 1, grid = false, depth = 0 }: Ctx = {},
+  { inside, index = 1, grid = false, depth = 0, flow = {} }: Ctx = {},
 ): Style {
   const a = node.attrs ?? {},
     v = a.variant
@@ -141,6 +159,7 @@ export function nodeStyle(
   const accent = hex(a.ink, s.accent),
     tint = mix(accent, 0.075)
   const gap = clamp(a.gap, 0, 64, s.spacing)
+  const cardCss = node.type === 'paragraph' && !depth ? bodyCardCss(node, s, flow, gap) : ''
   const margin = 'margin:0 0 ' + (depth ? 4 : gap) + 'px;'
   const override =
     (a.ink ? 'color:' + hex(a.ink, s.color) + ';' : '') +
@@ -148,13 +167,15 @@ export function nodeStyle(
     (a.fontPx ? 'font-size:' + clamp(a.fontPx, 10, 60, s.size) + 'px;' : '') +
     (a.line ? 'line-height:' + clamp(a.line, 1, 4, s.leading) + ';' : '') +
     (a.indent != null ? 'text-indent:' + (a.indent ? '2em' : '0') + ';' : '') +
-    (typeof a.pad === 'number' ? 'padding:' + clamp(a.pad, 0, 60, 0) + 'px;' : '') +
+    (!cardCss && typeof a.pad === 'number' ? 'padding:' + clamp(a.pad, 0, 60, 0) + 'px;' : '') +
     (typeof a.space === 'number' ? 'letter-spacing:' + clamp(a.space, 0, 6, s.tracking) + 'px;' : '')
   if (node.type === 'heading') {
     const level = clamp(a.level, 1, 6, 2),
       px = Math.max(s.headingSize + (level === 1 ? 3 : level === 2 ? 0 : -3), 15)
     const variant = pick(v, headings, level === 2 ? s.heading : 'classic')
-    const label = level === 2 && !numbered.test(nodeText(node).trim()) ? sequence(index, s.numbering) : ''
+    const format =
+      s.numbering === 'none' && ['number', 'circle', 'badge'].includes(v) ? 'decimal' : s.numbering
+    const label = level === 2 && !numbered.test(nodeText(node).trim()) ? sequence(index, format) : ''
     const d = headingStyle(variant, accent, label, px)
     if (label && !['number', 'circle', 'badge'].includes(variant)) {
       d.before = {
@@ -162,7 +183,27 @@ export function nodeStyle(
         style: 'display:inline-block;margin-right:' + (s.numbering === 'chinese' ? 0 : 8) + 'px;',
       }
     }
-    const before = depth ? 10 : level <= 2 ? 28 : 22
+    const card = depth && !a.card ? 'none' : headingStyleCard(node, s)
+    const before = depth ? 10 : flow.above || flow.starts ? 0 : level <= 2 ? 28 : 22
+    const paint = titlePaint(card, s.accent, false)
+    // The heading variant remains independent of the surrounding title card.
+    // Keep its signature bars, numbering and alignment inside a full-width card.
+    const edge = card === 'band' ? mix(s.accent, 0.42) : s.accent
+    if (card !== 'none' && variant === 'line') paint.borderLeft = '4px solid ' + edge
+    if (card !== 'none' && variant === 'stroke') paint.borderBottom = '2px solid ' + edge
+    if (card !== 'none' && variant === 'marker') paint.borderBottom = '5px solid ' + mix(s.accent, 0.28)
+    if (card !== 'none' && variant === 'fill') {
+      paint.borderLeft = '7px solid ' + edge
+      paint.borderRight = '7px solid ' + edge
+    }
+    if (card !== 'none' && variant === 'flag') {
+      paint.borderLeft = '9px solid ' + edge
+      paint.borderRadius = '0 22px 22px 0'
+    }
+    if (a.paper && !a.ink) paint.color = onColor(hex(a.paper, s.page))
+    if (card === 'band' && d.before && ['circle', 'badge'].includes(variant))
+      d.before.style += 'background-color:' + paint.color + ';color:' + s.accent + ';'
+    const variantCss = card !== 'none' && ['marker', 'flag', 'fill'].includes(variant) ? '' : (d.css ?? '')
     return {
       ...d,
       tag: 'h' + level,
@@ -170,13 +211,14 @@ export function nodeStyle(
         'margin:' +
         before +
         'px 0 ' +
-        (a.gap != null ? gap : 14) +
+        (a.gap != null ? gap : flow.below ? 10 : 14) +
         'px;color:' +
         accent +
         ';font-size:' +
         px +
-        'px;line-height:1.5;font-weight:700;text-align:left;letter-spacing:0.5px;' +
-        (d.css ?? '') +
+        'px;line-height:1.5;font-weight:700;text-align:left;letter-spacing:0.5px;text-wrap:balance;' +
+        variantCss +
+        declarations(paint) +
         (a.textAlign ? 'text-align:' + align + ';' : '') +
         override,
     }
@@ -230,7 +272,7 @@ export function nodeStyle(
         ';padding:10px 4px;color:' +
         accent +
         ';'
-    return { tag: 'p', css: css + (a.textAlign ? 'text-align:' + align + ';' : '') + override }
+    return { tag: 'p', css: css + cardCss + (a.textAlign ? 'text-align:' + align + ';' : '') + override }
   }
   if (node.type === 'blockquote') {
     const q = pick(v, quotes, s.quote)
@@ -269,12 +311,13 @@ export function nodeStyle(
         (depth ? 0 : clamp(a.gap, 0, 80, s.imageGap)) +
         'px;border-radius:' +
         clamp(a.corner, 0, 80, s.radius) +
-        'px;',
+        'px;' +
+        declarations(framePaint(frameOf(node, s), s.accent, !!depth)),
     }
   }
   if (node.type === 'horizontalRule') {
     const k = pick(v, rules, s.rule)
-    const label = {
+    const labels: Partial<Record<typeof k, string>> = {
       hair: '',
       dots: '•　•　•',
       star: '✦　✧　✦',
@@ -283,7 +326,14 @@ export function nodeStyle(
       leaf: '❧',
       wave: '﹏﹏﹏',
       end: '—　END　—',
-    }[k]
+    }
+    const label = labels[k]
+    if (label === undefined)
+      return {
+        tag: 'section',
+        css: 'display:block;text-align:center;text-indent:0;font-size:0;line-height:0;margin:24px auto;padding:5px 0;',
+        ornament: motif(k, accent),
+      }
     return {
       tag: 'section',
       css:

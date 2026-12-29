@@ -1,9 +1,20 @@
 import type { Schema } from '@tiptap/pm/model'
 import { blank, bodyOf, nodeText, type Article, type Node } from '../content/article'
-import { clamp, headings, hex, quotes, rules, type Layout } from '../content/themes'
+import {
+  bodyCards,
+  clamp,
+  frames,
+  headings,
+  hex,
+  quotes,
+  rules,
+  titleCards,
+  type Layout,
+} from '../content/themes'
 import { fillFields } from './fields'
 import { cleanTree } from './import'
 import { colorValue } from './render'
+import { inSuite } from './decoration'
 
 export const roleNames = {
   lead: '导语',
@@ -42,7 +53,7 @@ const specs = {
   percent: [5, 100],
   corner: [0, 80],
 }
-const allowed = ['variant', 'textAlign', 'ink', 'paper', 'indent', ...Object.keys(specs)]
+const allowed = ['variant', 'textAlign', 'ink', 'paper', 'indent', 'card', 'frame', ...Object.keys(specs)]
 const variants: Partial<Record<Part, string[]>> = {
   heading: Object.keys(headings),
   subheading: Object.keys(headings),
@@ -54,6 +65,13 @@ const variants: Partial<Record<Part, string[]>> = {
 }
 function formatOf(key: Part, a: Node['attrs'] = {}): Format {
   const style: Format = {}
+  if (key === 'photo' && typeof a.frame === 'string' && Object.hasOwn(frames, a.frame)) style.frame = a.frame
+  const cards = ['heading', 'subheading'].includes(key)
+    ? titleCards
+    : ['lead', 'body', 'note', 'caption'].includes(key)
+      ? bodyCards
+      : null
+  if (cards && typeof a.card === 'string' && Object.hasOwn(cards, a.card)) style.card = a.card
   if (variants[key]?.includes(a.variant)) style.variant = a.variant
   if (key !== 'photo' && typeof a.ink === 'string' && /^#[0-9a-f]{6}$/i.test(a.ink)) style.ink = hex(a.ink)
   if (key === 'rule') return style
@@ -256,6 +274,7 @@ export function applyEdition(a: Article, layout: Layout, edition?: Edition, opti
   const keys = rolesOf(middle)
   let count = 0
   const copied = middle.map((n, i) => {
+    if (!edition && !options.keepLocal) return inSuite(n)
     const key = keys[i]
     if (!key) return n
     const format = edition?.styles[key] ?? (key === 'lead' ? edition?.styles.body : undefined)

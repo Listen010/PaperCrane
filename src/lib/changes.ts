@@ -1,5 +1,16 @@
 import { bodyOf, nodeText, type Article, type Node } from '../content/article'
-import { byTheme, fontLabels, headings, quotes, rules, type Layout } from '../content/themes'
+import {
+  bodyCards,
+  byTheme,
+  fontLabels,
+  frames,
+  headings,
+  quotes,
+  rules,
+  titleCards,
+  transitions,
+  type Layout,
+} from '../content/themes'
 
 const fields = {
   title: '标题',
@@ -101,6 +112,11 @@ function align(previous: Unit[], current: Unit[]) {
 }
 const layoutLabels: Record<keyof Layout, string> = {
   theme: '模板',
+  titleCard: '主标题卡片',
+  chapterCard: '章节卡片',
+  bodyCard: '正文卡片',
+  imageFrame: '相框',
+  transition: '自动分隔',
   color: '正文色',
   page: '纸张',
   accent: '主题色',
@@ -134,6 +150,13 @@ const layoutUnits: Record<string, string> = {
   true: '开',
   false: '关',
 }
+const decorationLabels: Partial<Record<keyof Layout, Record<string, string>>> = {
+  titleCard: titleCards,
+  chapterCard: titleCards,
+  bodyCard: bodyCards,
+  imageFrame: frames,
+  transition: transitions,
+}
 function explain(s: Layout, other: Layout) {
   return (Object.keys(layoutLabels) as (keyof Layout)[])
     .filter((k) => s[k] !== other[k])
@@ -150,7 +173,7 @@ function explain(s: Layout, other: Layout) {
                 ? quotes[s.quote]
                 : k === 'rule'
                   ? rules[s.rule]
-                  : (layoutUnits[String(v)] ?? String(v))
+                  : (decorationLabels[k]?.[String(v)] ?? layoutUnits[String(v)] ?? String(v))
       return layoutLabels[k] + ' ' + word
     })
     .join(' · ')

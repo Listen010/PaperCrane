@@ -15,7 +15,7 @@ import {
   type Article,
   type Node,
 } from '../content/article'
-import { clamp, hex, type Layout } from '../content/themes'
+import { bodyCards, clamp, frames, hex, titleCards, type Layout } from '../content/themes'
 import { captionOf, focusAt, photoOptions } from './photos'
 import { checkedCredits } from '../inspiration/sources'
 import { colorValue } from './render'
@@ -71,7 +71,14 @@ export function cleanTree(schema: Schema, raw: Node, offline = false) {
     const a = n.attrs ?? {},
       attrs: Record<string, unknown> = {}
     if (n.type === 'photoSet') Object.assign(attrs, photoOptions(a))
+    if (
+      typeof a.card === 'string' &&
+      ((n.type === 'heading' && Object.hasOwn(titleCards, a.card)) ||
+        (n.type === 'paragraph' && Object.hasOwn(bodyCards, a.card)))
+    )
+      attrs.card = a.card
     if (n.type === 'image') {
+      if (typeof a.frame === 'string' && Object.hasOwn(frames, a.frame)) attrs.frame = a.frame
       if (a.caption) attrs.caption = captionOf(a.caption)
       if (a.focusX != null) attrs.focusX = focusAt(a.focusX)
       if (a.focusY != null) attrs.focusY = focusAt(a.focusY)

@@ -12,6 +12,16 @@ import { nodeText, safeImage, safeLink, type Article, type Node } from '../conte
 import { clamp, cleanSettings, hex, mix, type Layout } from '../content/themes.ts'
 import { photoOptions, captionOf, focusAt, photoRows } from './photos.ts'
 import { documentCss, metaCss, nodeStyle, titleCss, type Ornament } from './styles.ts'
+import {
+  afterTitle,
+  blockSummary,
+  declarations,
+  flowFor,
+  frameOf,
+  framePaint,
+  transitionMarkup,
+  type Flow,
+} from './decoration.ts'
 
 export const escapeHtml = (s: string) =>
   String(s)
@@ -97,7 +107,7 @@ export type RenderOptions = {
 
 // Native overflow is optional in a publishing client. The expanded view never
 // hides a photo off the page. Credits live below the whole group in both views.
-export function renderPhotos(n: Node, opts: RenderOptions = {}, ink = '#5e6370') {
+export function renderPhotos(n: Node, opts: RenderOptions = {}, ink = '#5e6370', s?: Layout) {
   const { ratio, layout, gutter, radius } = photoOptions(n.attrs)
   const pictures = (n.content ?? []).filter((p) => p.type === 'image' && safeImage(p.attrs?.src))
   if (!pictures.length) return ''
@@ -109,6 +119,7 @@ export function renderPhotos(n: Node, opts: RenderOptions = {}, ink = '#5e6370')
         const a = pic.attrs!
         const width = swipe ? '91%' : (100 / row.length).toFixed(4) + '%'
         const caption = captionOf(a.caption)
+        const frame = s ? declarations(framePaint(frameOf(n.attrs?.frame ? n : pic, s), s.accent, true)) : ''
         const ratioCss =
           ratio === '原图' || (opts.expandSwipe && layout === 'swipe')
             ? ''
@@ -121,7 +132,8 @@ export function renderPhotos(n: Node, opts: RenderOptions = {}, ink = '#5e6370')
           '"' +
           css(
             `display:block;width:100%;max-width:100%;height:auto;margin:0;border-radius:${radius}px;` +
-              ratioCss,
+              ratioCss +
+              frame,
           ) +
           '>'
         const label = caption
@@ -223,12 +235,12 @@ export function render(a: Article, opts: RenderOptions = {}) {
       })
       .join('')
   }
-  function walk(n: Node, depth: number, inside = '', grid = false, boldInk = s.accent): string {
+  function walk(n: Node, depth: number, inside = '', grid = false, boldInk = s.accent, flow?: Flow): string {
     if (n.type === 'text') return inline(n, s, inside === 'codeBlock', boldInk)
     if (n.type === 'hardBreak') return '<br>'
     if (n.type === 'heading' && n.attrs?.level === 2) sequence++
     if (n.type === 'photoSet') {
-      const group = renderPhotos(n, opts, s.color)
+      const group = renderPhotos(n, opts, s.color, s)
       return (
         group +
         (n.content ?? [])
@@ -243,7 +255,7 @@ export function render(a: Article, opts: RenderOptions = {}) {
           .join('')
       )
     }
-    const d = nodeStyle(n, s, { depth, index: sequence, inside, grid })
+    const d = nodeStyle(n, s, { depth, index: sequence, inside, grid, flow })
     if (n.type === 'image') {
       const src = n.attrs?.src
       if (!safeImage(src)) return ''
@@ -283,10 +295,14 @@ export function render(a: Article, opts: RenderOptions = {}) {
     if (n.type === 'table') inner = '<tbody>' + inner + '</tbody>'
     if (n.type === 'codeBlock') inner = '<code>' + inner + '</code>'
     if (d.rule !== undefined) inner = escapeHtml(d.rule)
+    if (d.ornament) inner = d.ornament
     return (
       '<' + d.tag + attrs + css(d.css) + '>' + deco(d.before) + inner + deco(d.after) + '</' + d.tag + '>'
     )
   }
+  const blocks = a.body.content ?? []
+  const summary = blocks.map(blockSummary)
+  const flow = flowFor(summary, s)
   let header = ''
   if (opts.header) {
     if (a.title)
@@ -298,12 +314,22 @@ export function render(a: Article, opts: RenderOptions = {}) {
         '</h1>'
     if (a.author || a.date)
       header +=
-        '<p' + css(metaCss(s)) + '>' + [a.author, a.date].filter(Boolean).map(escapeHtml).join('　') + '</p>'
+        '<p' +
+        css(metaCss(s) + (a.title && afterTitle(s, summary[0]) ? 'margin-bottom:12px;' : '')) +
+        '>' +
+        [a.author, a.date].filter(Boolean).map(escapeHtml).join('　') +
+        '</p>'
+    if (a.title && afterTitle(s, summary[0])) header += transitionMarkup(s, 'title')
   }
-  const body = (a.body.content ?? [])
+  const body = blocks
     .map((n, i) => {
-      const html = walk(n, 0)
-      return opts.review ? html.replace(/^<([a-z0-9]+)/, '<$1 data-annotation="' + i + '"') : html
+      const html = walk(n, 0, '', false, s.accent, flow[i])
+      const annotated = opts.review ? html.replace(/^<([a-z0-9]+)/, '<$1 data-annotation="' + i + '"') : html
+      return (
+        (flow[i].above ? transitionMarkup(s, 'above') : '') +
+        annotated +
+        (flow[i].below ? transitionMarkup(s, 'below', n) : '')
+      )
     })
     .join('')
   return (

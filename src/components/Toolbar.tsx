@@ -117,6 +117,7 @@ export function Toolbar() {
       () => {
         run().unsetAllMarks().clearNodes().run()
         patchBlock(e, {
+          card: null,
           variant: null,
           textAlign: null,
           ink: null,

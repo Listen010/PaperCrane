@@ -22,6 +22,7 @@ import { fieldNames } from '../lib/fields'
 import { render } from '../lib/render'
 import { browserOnly, errorText } from '../lib/store'
 import { useStudio } from '../studio'
+import { applySuite } from '../lib/editor'
 import { dateText, timeAhead } from './calendar'
 import { area, boardName, sourceOf, trendInfo, wikiUrl, type Trend } from './trends'
 import { asIdea, formats, idOf, layoutFor, type Idea } from './compose'
@@ -371,7 +372,7 @@ function findMatch(i: Idea, date: string, assets: Asset[], variant: number) {
 }
 export function Inspiration({ entry }: { entry: 'today' | 'gallery' | 'hot' | 'graphics' }) {
   const gallery = entry === 'gallery' || entry === 'graphics'
-  const { editor, update, close, show, notify, library, saveLibrary, create, open: openStudio } = useStudio()
+  const { editor, close, show, notify, library, saveLibrary, create, open: openStudio } = useStudio()
   const {
     date,
     picks,
@@ -595,7 +596,7 @@ export function Inspiration({ entry }: { entry: 'today' | 'gallery' | 'hot' | 'g
   }
   const apply = () => {
     if (!article) return
-    update(article.settings, true)
+    applySuite(editor, article.settings)
     close()
     if (innerWidth < 940) show(null)
     notify('已套用「' + idea.name + '」样式，保留原文和图片', '撤销', () => editor.commands.undo())

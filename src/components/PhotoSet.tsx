@@ -27,6 +27,7 @@ import { imageFile, readBlob } from '../lib/import'
 import { saveArtwork } from '../lib/export'
 import { errorText } from '../lib/store'
 import { renderPhotos } from '../lib/render'
+import { frames } from '../content/themes'
 import {
   focusAt,
   makePhotos,
@@ -118,8 +119,9 @@ export function PhotoSetDialog() {
         { type: 'photoSet', attrs: opts, content: items.length ? items : sample },
         { expandSwipe: expanded },
         article.settings.color,
+        article.settings,
       ),
-    [opts, items, expanded, article.settings.color],
+    [opts, items, expanded, article.settings],
   )
   function patch(a: Partial<PhotoOptions>) {
     options((old) => ({ ...old, ...a }))
@@ -214,11 +216,7 @@ export function PhotoSetDialog() {
       )
         return
       const { rasterGroup } = await import('../lib/mosaic')
-      const { blob, assets, width, height } = await rasterGroup(
-        group,
-        article.settings.page,
-        article.settings.color,
-      )
+      const { blob, assets, width, height } = await rasterGroup(group, article.settings)
       if (insert) {
         const alt = items
           .map((n) => n.attrs?.caption || n.attrs?.alt)
@@ -226,6 +224,7 @@ export function PhotoSetDialog() {
           .join(' / ')
           .slice(0, 450)
         const picture = imageNode(await readBlob(blob), alt || title, 100, assets)
+        picture.attrs = { ...picture.attrs, frame: 'none', corner: 0 }
         await apply(withPhotos(article, at, replace, [picture]), '合成为静态图片')
         goTo(editor, at)
       } else {
@@ -529,6 +528,12 @@ export function PhotoSetDialog() {
           <div className="photos-title">
             <b>版式</b>
             <div className="push" />
+            <Select
+              label="组图相框"
+              options={{ '': '跟随模板', ...frames }}
+              value={opts.frame ?? ''}
+              onChange={(frame) => patch({ frame: frame || undefined })}
+            />
             <Select<PhotoOptions['ratio']>
               label="组图裁切比例"
               value={opts.ratio}

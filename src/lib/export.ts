@@ -213,7 +213,7 @@ async function addCollages(a: Article, names: Map<string, string>, files: Record
     }
     const number = ++i
     try {
-      const { blob, assets } = await rasterGroup(block, a.settings.page, a.settings.color)
+      const { blob, assets } = await rasterGroup(block, a.settings)
       const src = await readBlob(blob)
       const key = 'collages/' + String(number).padStart(2, '0') + '.jpg'
       const alt = (block.content ?? [])
@@ -225,6 +225,7 @@ async function addCollages(a: Article, names: Map<string, string>, files: Record
       files[key] = new Uint8Array(await blob.arrayBuffer())
       outputNames.set(src, key)
       const pic = imageNode(src, alt || '拼图 ' + number, 100, assets)
+      pic.attrs = { ...pic.attrs, frame: 'none', corner: 0 }
       content.push(pic)
       notes.push('组图 ' + number + ' → ' + key)
     } catch (error) {
