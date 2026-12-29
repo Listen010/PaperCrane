@@ -23,13 +23,15 @@ import {
   Search,
   Shapes,
   SquarePen,
+  Sparkles,
   Trash2,
   UploadCloud,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { useStudio, type Panel } from '../studio'
-import { bodyPaint, framePaint, motif, titlePaint } from '../lib/decoration'
+import { bodyPaint, framePaint, titlePaint, bodyStyle } from '../lib/decoration'
+import { arrange, blockSummary, designOf } from '../lib/arrangement'
 import {
   bodyCards,
   fonts,
@@ -112,39 +114,27 @@ type Tile = {
 }
 const Miniature = memo(function Miniature({ tile }: { tile: Tile }) {
   const s = tile.settings
-  const chapter = render({
-    ...blank(),
-    settings: { ...s, inset: 0, headingSize: 20, transition: 'none' },
-    body: bodyOf([titleNode('章节标题')]),
-  })
+  const html = render(
+    {
+      ...blank(),
+      title: tile.label,
+      settings: { ...s, inset: 0, headingSize: 20, spacing: 9, imageGap: 12 },
+      body: bodyOf([
+        imageNode(tile.cover),
+        para('从一段日常出发，记录此刻的发现。'),
+        titleNode('章节标题'),
+        para('愿每一次阅读都有新的收获。'),
+      ]),
+    },
+    { header: true },
+  )
   return (
-    <div aria-hidden="true" className="mini" style={{ background: s.page, color: s.color }}>
-      <div
-        className="mini-title"
-        style={{
-          ...titlePaint(s.titleCard, s.accent),
-          textAlign: s.titleAlign,
-          fontFamily: fonts[s.titleFont],
-        }}
-      >
-        {tile.label}
-      </div>
-      <img
-        draggable={false}
-        src={imageUrl(tile.cover)}
-        alt=""
-        loading="lazy"
-        style={{ ...framePaint(s.imageFrame, s.accent, true), borderRadius: s.radius }}
-      />
-      {s.transition !== 'none' && (
-        <div className="mini-motif" dangerouslySetInnerHTML={{ __html: motif(s.rule, s.accent) }} />
-      )}
-      <div className="mini-chapter" dangerouslySetInnerHTML={{ __html: chapter }} />
-      <div className="mini-copy" style={{ ...bodyPaint(s.bodyCard, s) }}>
-        <i />
-        <i />
-      </div>
-    </div>
+    <div
+      aria-hidden="true"
+      className="mini"
+      style={{ background: s.page, color: s.color }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   )
 })
 export function SearchBox({
@@ -276,7 +266,20 @@ function TemplateList({ stars = false }: { stars?: boolean }) {
         </div>
       )}
       <div className={'panel-scroll template-list' + (stars ? ' fav-list' : '')}>
-        {!stars && !keyword.trim() && filter === '全部' && <TodayLaunch />}
+        {!stars && !keyword.trim() && filter === '全部' && (
+          <>
+            <button
+              className="layout-launch"
+              aria-label="用本文试排"
+              onClick={() => open(keepLocal ? 'tryLayoutKeep' : 'tryLayout')}
+            >
+              <Sparkles size={17} />
+              <span>用本文试排</span>
+              <small>智能推荐 · 对比原稿</small>
+            </button>
+            <TodayLaunch />
+          </>
+        )}
         {!stars && !keyword.trim() && (
           <div className="edition-launch">
             <button onClick={() => open('edition:')}>
@@ -312,7 +315,7 @@ function TemplateList({ stars = false }: { stars?: boolean }) {
                   <div key={tile.key} className={'theme-tile' + (active ? ' picked' : '')}>
                     <button
                       className="mini-btn"
-                      title={'将「' + tile.name + '」应用到全文'}
+                      title={designOf(tile.settings).label + ' · 将「' + tile.name + '」应用到全文'}
                       aria-label={'套用' + tile.name}
                       aria-pressed={active}
                       onClick={() => apply(tile)}
@@ -442,7 +445,11 @@ function StylePanel() {
   const { editor, article, insert, notify, library, update, show } = useStudio()
   const [type, setType] = useState<Category>('标题')
   const [mode, setMode] = useState('套用当前段')
-  const selected = currentBlock(editor).node
+  const { node: selected, index: selectedIndex } = currentBlock(editor)
+  const applied = useMemo(
+    () => arrange((article.body.content ?? []).map(blockSummary), article.settings),
+    [article.body, article.settings],
+  )
   const single = editor.isActive('image')
   const group = selected.type.name === 'photoSet'
   const photo = single || group
@@ -488,7 +495,13 @@ function StylePanel() {
   }
   const addCard = (card: string) => {
     if (mode === '主标题') {
-      update({ titleCard: card as keyof typeof titleCards }, true)
+      update(
+        {
+          titleCard: card as keyof typeof titleCards,
+          customTitle: card === themes.find((t) => t.id === s.theme)?.settings.titleCard,
+        },
+        true,
+      )
       done('已设置文章主标题卡片')
       return
     }
@@ -547,7 +560,8 @@ function StylePanel() {
       ? s.titleCard
       : mode !== '套用当前段' || selected.type.name !== (isTitle ? 'heading' : 'paragraph')
         ? null
-        : (selected.attrs.card ?? (isTitle ? s.chapterCard : selected.attrs.variant ? 'none' : s.bodyCard))
+        : (selected.attrs.card ??
+          (isTitle ? s.chapterCard : bodyStyle(selected.toJSON(), s, applied[selectedIndex])))
   return (
     <>
       <div className="panel-tools style-tools">

@@ -37,6 +37,7 @@ export function IconButton({
 }
 export function Modal({
   title,
+  headAction,
   children,
   icon: Icon,
   close,
@@ -45,6 +46,7 @@ export function Modal({
   className = '',
 }: {
   title: string
+  headAction?: ReactNode
   children: ReactNode
   icon?: LucideIcon
   close: () => void
@@ -80,6 +82,7 @@ export function Modal({
           {Icon && <Icon size={20} />}
           {title}
         </h2>
+        {headAction}
         <IconButton label="关闭" icon={X} onClick={close} />
       </div>
       <div className="dialog-body">{children}</div>

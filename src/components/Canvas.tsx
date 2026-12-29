@@ -42,7 +42,9 @@ import {
 import { useStudio } from '../studio'
 import { measure, nodeText } from '../content/article'
 import { fonts } from '../content/themes'
-import { afterTitle, blockSummary, titlePaint, transitionMarkup } from '../lib/decoration'
+import { afterTitle, blockSummary, transitionMarkup } from '../lib/decoration'
+import { opensWithPhoto } from '../lib/arrangement'
+import { headlineSize, mainPaint, masthead } from '../lib/direction'
 import {
   backup,
   copyText,
@@ -345,7 +347,11 @@ export function Paper() {
   const { article: a, editor: e, saveLibrary, library, perform, notify, open } = useStudio()
   const s = a.settings
   const first = a.body.content?.[0]
-  const transition = !!a.title && afterTitle(s, first && blockSummary(first))
+  const above = !!a.title && opensWithPhoto(s, first, a.body.content?.[1])
+  const next = above ? a.body.content?.[1] : first
+  const transition = !!a.title && afterTitle(s, next && blockSummary(next))
+  const opening = useRef<HTMLDivElement>(null)
+  const emblem = masthead(s)
   const title = useRef<HTMLTextAreaElement>(null),
     page = useRef<HTMLElement>(null)
   const [handle, setHandle] = useState<{ index: number; y: number } | null>(null)
@@ -374,7 +380,36 @@ export function Paper() {
       cancelAnimationFrame(frame)
       obs.disconnect()
     }
-  }, [a.title, s.titleFont, s.titleCard, s.inset])
+  }, [a.title, s.titleFont, s.titleCard, s.inset, s.theme, s.ornaments])
+  // The editable image stays at its real ProseMirror position. Measure the
+  // byline and photo, then swap only their visual order in photo-led layouts.
+  useLayoutEffect(() => {
+    const head = opening.current
+    const holder = head?.parentElement
+    if (!above || !head || !holder) return
+    const sync = () => {
+      // Gap cursors and selection bookmarks can precede the real first row.
+      const photo = holder.querySelector<HTMLElement>('.tiptap > img[data-position="0"]')
+      if (!photo) return
+      const height =
+        photo.getBoundingClientRect().height + (parseFloat(getComputedStyle(photo).marginBottom) || 0)
+      holder.style.setProperty('--photo-height', height + 'px')
+      holder.style.setProperty('--intro-height', head.getBoundingClientRect().height + 'px')
+      observer.observe(photo)
+    }
+    const observer = new ResizeObserver(sync)
+    observer.observe(head)
+    const changes = new MutationObserver(sync)
+    const body = holder.querySelector('.richtext')
+    if (body) changes.observe(body, { childList: true, subtree: true })
+    sync()
+    return () => {
+      changes.disconnect()
+      observer.disconnect()
+      holder.style.removeProperty('--intro-height')
+      holder.style.removeProperty('--photo-height')
+    }
+  }, [above, e, first?.attrs?.src, s.imageGap, s.theme])
   const pos = (target: Element) => {
     const el = target.closest<HTMLElement>('[data-position]')
     if (!el || !page.current?.contains(el)) return
@@ -398,6 +433,10 @@ export function Paper() {
     <article
       onClickCapture={(ev) => {
         const el = ev.target as Element
+        // WebKit maps the lifted photo back to the gap above the document.
+        // Select the actual node without changing drag or keyboard behavior.
+        if (above && !ev.shiftKey && el.matches('.tiptap > img[data-position="0"]') && !e.isActive('image'))
+          goTo(e, 0)
         if (el.closest('.photo-set-edit')) editGroup(el)
       }}
       onDoubleClick={(ev) => editGroup(ev.target as Element)}
@@ -428,53 +467,60 @@ export function Paper() {
         setOver(null)
       }}
     >
-      <div className="paper-inner" style={{ paddingInline: s.inset }}>
-        <div className="title-card" style={titlePaint(s.titleCard, s.accent)}>
-          <textarea
-            aria-label="文章标题"
-            className="article-title"
-            placeholder="在这里输入标题"
-            rows={1}
-            ref={title}
-            style={{ textAlign: s.titleAlign, fontFamily: fonts[s.titleFont] }}
-            value={a.title}
-            maxLength={300}
-            onChange={(ev) => updateMeta(e, { title: ev.target.value.replace(/\n/g, '') })}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) {
-                ev.preventDefault()
-                e.commands.focus('start')
-              }
-            }}
-          />
+      <div className={'paper-inner' + (above ? ' photo-opener' : '')} style={{ paddingInline: s.inset }}>
+        <div ref={opening} className="article-opening">
+          <div className="title-card" style={mainPaint(s)}>
+            {emblem && <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: emblem }} />}
+            <textarea
+              aria-label="文章标题"
+              className="article-title"
+              placeholder="在这里输入标题"
+              rows={1}
+              ref={title}
+              style={{
+                textAlign: s.titleAlign,
+                fontFamily: fonts[s.titleFont],
+                fontSize: 'clamp(22px,3.8cqw,' + headlineSize(s, 27) + 'px)',
+              }}
+              value={a.title}
+              maxLength={300}
+              onChange={(ev) => updateMeta(e, { title: ev.target.value.replace(/\n/g, '') })}
+              onKeyDown={(ev) => {
+                if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) {
+                  ev.preventDefault()
+                  e.commands.focus('start')
+                }
+              }}
+            />
+          </div>
+          <div className={'byline ' + s.titleAlign} style={transition ? { marginBottom: 12 } : undefined}>
+            <input
+              aria-label="作者"
+              placeholder="添加作者"
+              type="text"
+              maxLength={80}
+              value={a.author}
+              style={{ width: Math.max(60, Math.min(228, (a.author.length || 4) * 14 + 5)) }}
+              onChange={(ev) => updateMeta(e, { author: ev.target.value })}
+            />
+            <input
+              aria-label="日期"
+              placeholder="添加日期"
+              type="text"
+              value={a.date}
+              maxLength={40}
+              style={{ width: Math.max(70, Math.min(225, (a.date.length || 4) * 12 + 4)) }}
+              onChange={(ev) => updateMeta(e, { date: ev.target.value })}
+            />
+          </div>
+          {transition && (
+            <div
+              aria-hidden="true"
+              className="title-transition"
+              dangerouslySetInnerHTML={{ __html: transitionMarkup(s, 'title') }}
+            />
+          )}
         </div>
-        <div className={'byline ' + s.titleAlign} style={transition ? { marginBottom: 12 } : undefined}>
-          <input
-            aria-label="作者"
-            placeholder="添加作者"
-            type="text"
-            maxLength={80}
-            value={a.author}
-            style={{ width: Math.max(60, Math.min(228, (a.author.length || 4) * 14 + 5)) }}
-            onChange={(ev) => updateMeta(e, { author: ev.target.value })}
-          />
-          <input
-            aria-label="日期"
-            placeholder="添加日期"
-            type="text"
-            value={a.date}
-            maxLength={40}
-            style={{ width: Math.max(70, Math.min(225, (a.date.length || 4) * 12 + 4)) }}
-            onChange={(ev) => updateMeta(e, { date: ev.target.value })}
-          />
-        </div>
-        {transition && (
-          <div
-            aria-hidden="true"
-            className="title-transition"
-            dangerouslySetInnerHTML={{ __html: transitionMarkup(s, 'title') }}
-          />
-        )}
         <EditorContent
           editor={e}
           className="richtext"

@@ -1,5 +1,9 @@
+import { TitleSelect } from './TitleSelect'
+import { closeHistory } from '@tiptap/pm/history'
+import { NodeSelection } from '@tiptap/pm/state'
+import { divider } from '../content/article'
 import { imageUrl } from '../lib/assets'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   AlignCenter,
   AlignJustify,
@@ -17,6 +21,8 @@ import { cleanCredits, pageOf, sourceNames } from '../inspiration/sources'
 import { useStudio } from '../studio'
 import {
   bodyCards,
+  bodyModes,
+  arrangements,
   byTheme,
   fontLabels,
   frames,
@@ -28,8 +34,11 @@ import {
   transitions,
   type Alignment,
 } from '../content/themes'
-import { applySuite, currentBlock, patchBlock } from '../lib/editor'
+import { applySuite, currentBlock, patchBlock, goTo } from '../lib/editor'
+import { blockSummary, featureName, layoutHints } from '../lib/arrangement'
+import { bodyStyle, flowFor } from '../lib/decoration'
 import { IconButton, Select, Slider, Stepper, Switch, ColorField, Swatches } from './ui'
+import './localStyle.css'
 export function Alignments({
   value,
   change,
@@ -90,12 +99,16 @@ function Group({
 }
 function AllOptions() {
   const {
-    article: { settings: s },
+    article: { settings: s, body, title },
     update,
     notify,
     editor,
     open,
   } = useStudio()
+  const hints = useMemo(
+    () => layoutHints((body.content ?? []).map(blockSummary), s, !!title.trim()),
+    [body, s, title],
+  )
   const reset = () => {
     applySuite(editor, byTheme(s.theme).settings)
     notify('已恢复模板默认值', '撤销', () => editor.commands.undo())
@@ -112,22 +125,64 @@ function AllOptions() {
         </div>
         <Swatches value={s.accent} colors={palette} onChange={(accent) => update({ accent })} />
       </section>
-      <Group label="卡片与装饰">
-        <Row label="主标题">
+      <Group label="智能编排">
+        <Row label="正文处理">
           <Select
-            label="主标题卡片"
-            value={s.titleCard}
-            options={titleCards}
-            onChange={(titleCard) => update({ titleCard })}
+            label="正文处理"
+            value={s.bodyMode}
+            options={bodyModes}
+            onChange={(bodyMode) => update({ bodyMode })}
           />
         </Row>
-        <Row label="章节卡片">
+        {s.bodyMode !== 'plain' && (
+          <Row label={s.bodyMode === 'smart' ? '重点卡片' : '正文卡片'}>
+            <Select
+              label="正文卡片"
+              value={s.bodyCard}
+              options={bodyCards}
+              onChange={(bodyCard) => update({ bodyCard })}
+            />
+          </Row>
+        )}
+        <Row label="图文布局">
           <Select
-            label="章节标题卡片"
-            value={s.chapterCard}
-            options={titleCards}
-            onChange={(chapterCard) => update({ chapterCard })}
+            label="图文布局"
+            value={s.arrangement}
+            options={arrangements}
+            onChange={(arrangement) => update({ arrangement })}
           />
+        </Row>
+        <Row label="主题装饰">
+          <Switch label="主题装饰" checked={s.ornaments} onChange={(ornaments) => update({ ornaments })} />
+        </Row>
+        <div className="layout-notes">
+          {s.bodyMode === 'smart'
+            ? '仅突出时间、数据、结论等重点。'
+            : s.bodyMode === 'plain'
+              ? '普通段落不自动加框。'
+              : '连续正文合并为一张卡片。'}
+          单段加框可选「局部样式」。
+          {hints.length > 0 && (
+            <div className="layout-hints">
+              {hints.slice(0, 4).map((h) => (
+                <button
+                  key={h.index}
+                  title={'跳到第 ' + (h.index + 1) + ' 段'}
+                  onClick={() => goTo(editor, h.index)}
+                >
+                  {h.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </Group>
+      <Group label="卡片与装饰">
+        <Row label="主标题">
+          <TitleSelect s={s} apply={update} label="主标题卡片" />
+        </Row>
+        <Row label="章节卡片">
+          <TitleSelect s={s} apply={update} label="章节标题卡片" chapter />
         </Row>
         <Row label="标题条">
           <Select
@@ -141,14 +196,6 @@ function AllOptions() {
                   ['number', 'badge', 'circle'].includes(heading) && { numbering: 'decimal' as const }),
               })
             }
-          />
-        </Row>
-        <Row label="正文卡片">
-          <Select
-            label="正文卡片"
-            value={s.bodyCard}
-            options={bodyCards}
-            onChange={(bodyCard) => update({ bodyCard })}
           />
         </Row>
         <Row label="图片相框">
@@ -282,10 +329,30 @@ function AllOptions() {
     </>
   )
 }
+function LocalStatus({
+  children,
+  label,
+  title,
+  onClick,
+}: {
+  children: ReactNode
+  label: string
+  title?: string
+  onClick: () => void
+}) {
+  return (
+    <div className="local-status">
+      <span>{children}</span>
+      <button type="button" title={title} onClick={onClick}>
+        {label}
+      </button>
+    </div>
+  )
+}
 function PartOptions() {
   const {
     editor,
-    article: { settings: s },
+    article: { settings: s, body, title },
     upload,
     open,
     show,
@@ -293,8 +360,15 @@ function PartOptions() {
   } = useStudio()
   const { node, index } = currentBlock(editor)
   const attrs = node.attrs
+  // Use the same projected row as the paper, including the actual width of
+  // automatically paired images. Authored dimensions remain unchanged.
+  const plan = useMemo(() => flowFor((body.content ?? []).map(blockSummary), s), [body, s])
+  const slot = plan[index] ?? {}
+  const range = editor.state.selection
+  const multiple = !(range instanceof NodeSelection) && range.$from.index(0) !== range.$to.index(0)
+  const standalone = !attrs.pcBand && !multiple
   const patch = (a: Record<string, unknown>) => patchBlock(editor, a)
-  const frameOptions = { '': '跟随模板', ...frames }
+  const frameOptions = { '': '跟随 · ' + frames[s.imageFrame], ...frames }
   if (node.type.name === 'photoSet')
     return (
       <Group label={'组图 · ' + node.childCount + ' 张'}>
@@ -328,9 +402,48 @@ function PartOptions() {
   if (editor.isActive('image')) {
     const a = editor.getAttributes('image')
     const image = (attrs: Record<string, unknown>) => editor.commands.updateAttributes('image', attrs)
+    const width = slot.column?.width ?? slot.inset?.width ?? a.percent ?? 100
+    const auto =
+      slot.column?.kind === 'duo'
+        ? '双图并排'
+        : slot.column
+          ? '图文并排'
+          : slot.photoFirst && title
+            ? '先图后题'
+            : slot.inset
+              ? '留白构图'
+              : ''
+    const customized =
+      a.textAlign != null || a.frame != null || a.corner != null || a.gap != null || width !== 100
+    const alignment = slot.inset
+      ? slot.inset.left === 0
+        ? 'left'
+        : slot.inset.left + width === 100
+          ? 'right'
+          : 'center'
+      : 'center'
     return (
       <Group label="所选图片">
         <img className="image-preview" src={imageUrl(a.src)} alt={a.alt ?? ''} />
+        {node.type.name === 'image' && standalone && (auto || customized) && (
+          <LocalStatus
+            label={auto ? '单图通栏' : '恢复图片排版'}
+            title={
+              auto ? '只将这张图片居中并铺满正文宽度' : '恢复此图的自动布局、宽度、对齐、相框、圆角和间距'
+            }
+            onClick={() =>
+              patchBlock(
+                editor,
+                auto
+                  ? { percent: 100, textAlign: 'center' }
+                  : { percent: 100, textAlign: null, frame: null, corner: null, gap: null },
+                'image',
+              )
+            }
+          >
+            {auto || '手动调整'} · {width}%
+          </LocalStatus>
+        )}
         <div className="picture-actions">
           <button onClick={() => upload(true)}>
             <RefreshCcw size={15} />
@@ -352,7 +465,7 @@ function PartOptions() {
           </div>
         )}
         <Row label="对齐">
-          <Alignments image value={a.textAlign || 'center'} change={(textAlign) => image({ textAlign })} />
+          <Alignments image value={a.textAlign || alignment} change={(textAlign) => image({ textAlign })} />
         </Row>
         <Row label="相框">
           <Select
@@ -366,8 +479,10 @@ function PartOptions() {
           label="宽度 (%)"
           min={5}
           max={100}
-          value={a.percent ?? 100}
-          onChange={(percent) => image({ percent })}
+          value={width}
+          onChange={(percent) =>
+            image({ percent, ...(percent === 100 && !a.textAlign && { textAlign: 'center' }) })
+          }
         />
         <Slider
           label="圆角"
@@ -404,19 +519,45 @@ function PartOptions() {
       </Group>
     )
   }
-  if (node.type.name === 'horizontalRule')
+  if (node.type.name === 'horizontalRule') {
+    const heading = body.content?.[index + 1]
+    const previous = body.content?.[index - 1]
+    const beforeHeading =
+      heading?.type === 'heading' && (heading.attrs?.level ?? 2) <= 2 && !heading.attrs?.pcBand
+    // Ask the same flow planner whether the heading gets an automatic divider
+    // once this manual one is removed (empty paragraphs/bands can suppress it).
+    const resumes =
+      beforeHeading && previous && flowFor([blockSummary(previous), blockSummary(heading)], s)[1].above
     return (
       <Group label="所选分割线">
         <Row label="样式">
           <Select
             label="选择分割线"
-            options={{ '': '跟随模板', ...rules }}
+            options={{ '': '跟随 · ' + rules[s.rule], ...rules }}
             value={attrs.variant ?? ''}
-            onChange={(variant) => patch({ variant: variant || null })}
+            onChange={(variant) => patchBlock(editor, { variant: variant || null }, 'horizontalRule')}
           />
         </Row>
+        {beforeHeading && standalone && (
+          <div className="picture-actions">
+            <button onClick={() => goTo(editor, index + 1)}>返回本节标题</button>
+            <button
+              onClick={() => {
+                const current = currentBlock(editor)
+                if (current.node !== node) return
+                editor.view.dispatch(
+                  closeHistory(editor.state.tr).delete(current.pos, current.pos + node.nodeSize),
+                )
+                goTo(editor, index)
+              }}
+            >
+              {resumes ? '恢复自动分隔' : '移除此处分隔'}
+            </button>
+          </div>
+        )}
       </Group>
     )
+  }
   if (node.type.name === 'table')
     return (
       <Group label="组合布局">
@@ -434,6 +575,45 @@ function PartOptions() {
     )
   if (!['paragraph', 'heading', 'blockquote'].includes(node.type.name))
     return <div className="empty">此组件可通过顶部工具栏编辑。</div>
+  const card = bodyStyle({ type: node.type.name, attrs }, s, slot)
+  const styled = ['note', 'tip', 'box', 'tag'].includes(attrs.variant)
+  const emphasized = card !== 'none' || styled || !!slot.feature
+  const setCard = (chosen: string) => {
+    patchBlock(
+      editor,
+      { card: chosen || null, ...(!multiple && styled && chosen ? { variant: null } : {}) },
+      'paragraph',
+    )
+  }
+  const action =
+    attrs.card === 'none'
+      ? { label: '恢复跟随', choice: '', title: '按全文样式重新判断此段' }
+      : emphasized
+        ? { label: '取消重点', choice: 'none', title: '仅取消此段的重点样式' }
+        : {
+            label: '标为重点',
+            choice: s.bodyCard === 'none' ? 'rail' : s.bodyCard,
+            title: '为此段添加重点卡片',
+          }
+  const cardLabel = () => {
+    if (slot.feature) return '自动 · ' + featureName(slot)
+    if (slot.column) return '图文并排'
+    if (attrs.card === 'none') return '已取消重点'
+    if (styled) return '提示卡片'
+    return card !== 'none' ? bodyCards[card] : '自然正文'
+  }
+  const previous = body.content?.[index - 1]
+  const hasRule = previous?.type === 'horizontalRule'
+  const selectDivider = () => {
+    const current = currentBlock(editor)
+    if (current.node !== node || current.index !== index || index === 0) return
+    if (hasRule) return goTo(editor, index - 1)
+    // A real divider suppresses the automatic ornament for this heading.
+    // Selecting it also makes subsequent actions edit this same component.
+    const tr = closeHistory(editor.state.tr)
+    editor.view.dispatch(tr.insert(current.pos, editor.schema.nodeFromJSON(divider())))
+    goTo(editor, index)
+  }
   return (
     <>
       <Group
@@ -446,15 +626,29 @@ function PartOptions() {
           ]
         }
       >
+        {node.type.name === 'paragraph' && standalone && (!attrs.variant || styled) && (
+          <LocalStatus label={action.label} title={action.title} onClick={() => setCard(action.choice)}>
+            {cardLabel()}
+          </LocalStatus>
+        )}
         {node.type.name === 'paragraph' && (
           <Row label="正文卡片">
             <Select
               options={{ '': '跟随模板', ...bodyCards }}
               label="局部正文卡片"
               value={attrs.card ?? ''}
-              onChange={(card) => patchBlock(editor, { card: card || null }, 'paragraph')}
+              onChange={setCard}
             />
           </Row>
+        )}
+        {node.type.name === 'heading' && standalone && (attrs.card != null || attrs.variant != null) && (
+          <LocalStatus
+            label="恢复跟随"
+            title="标题卡片和标题条跟随模板"
+            onClick={() => patchBlock(editor, { card: null, variant: null }, 'heading')}
+          >
+            自选标题样式
+          </LocalStatus>
         )}
         {node.type.name === 'heading' && (
           <Row label="标题卡片">
@@ -471,11 +665,25 @@ function PartOptions() {
             <Select
               options={headings}
               label="局部标题"
-              value={attrs.variant ?? s.heading}
+              value={attrs.variant ?? (attrs.level === 2 ? s.heading : 'classic')}
               onChange={(variant) => patch({ variant })}
             />
           </Row>
         )}
+        {node.type.name === 'heading' &&
+          (attrs.level ?? 2) <= 2 &&
+          standalone &&
+          previous &&
+          !previous.attrs?.pcBand &&
+          previous.type !== 'heading' && (
+            <LocalStatus
+              label={hasRule ? '编辑已有分隔' : slot.above ? '自选分隔' : '插入分隔'}
+              title="仅设置本节标题前的分隔"
+              onClick={selectDivider}
+            >
+              {hasRule ? '本节前已有分隔' : slot.above ? '节前自动分隔' : '本节前无分隔'}
+            </LocalStatus>
+          )}
         {node.type.name === 'blockquote' && (
           <Row label="引用样式">
             <Select

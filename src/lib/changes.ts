@@ -1,5 +1,7 @@
 import { bodyOf, nodeText, type Article, type Node } from '../content/article'
 import {
+  arrangements,
+  bodyModes,
   bodyCards,
   byTheme,
   fontLabels,
@@ -111,6 +113,11 @@ function align(previous: Unit[], current: Unit[]) {
   return matches.concat(suffix.reverse(), [[previous.length, current.length]])
 }
 const layoutLabels: Record<keyof Layout, string> = {
+  bodyMode: '正文处理',
+  arrangement: '图文布局',
+  ornaments: '主题装饰',
+  customTitle: '自选主标题',
+  customChapter: '自选章节卡片',
   theme: '模板',
   titleCard: '主标题卡片',
   chapterCard: '章节卡片',
@@ -151,6 +158,8 @@ const layoutUnits: Record<string, string> = {
   false: '关',
 }
 const decorationLabels: Partial<Record<keyof Layout, Record<string, string>>> = {
+  bodyMode: bodyModes,
+  arrangement: arrangements,
   titleCard: titleCards,
   chapterCard: titleCards,
   bodyCard: bodyCards,

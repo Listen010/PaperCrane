@@ -5,6 +5,8 @@ import type { Layout } from './content/themes'
 import type { DraftSession, Status } from './lib/store'
 import type { Library } from './lib/packs'
 export type ModalName =
+  | 'tryLayout'
+  | 'tryLayoutKeep'
   | 'today'
   | 'gallery'
   | 'webPhotos'

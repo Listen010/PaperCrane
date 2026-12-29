@@ -1,0 +1,27 @@
+.inspector .local-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  line-height: 1.55;
+  padding: 5px 6px 5px 11px;
+  color: #605980;
+  background: #f5f3ff;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.inspector .local-status button {
+  flex: none;
+  white-space: nowrap;
+  color: var(--accent-dark);
+  background: white;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 5px 8px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px #2a176014;
+}
+.inspector .local-status button:hover {
+  color: #fff;
+  background: var(--accent);
+}

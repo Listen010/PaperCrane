@@ -14,6 +14,7 @@ import { PackMaker } from './PackMaker'
 import { ReviewDialog } from './Review'
 import { ProofDialog } from './Proof'
 import { EditionDialog } from './Editions'
+import { LayoutTrial } from './LayoutTrial'
 import { PhotoSetDialog } from './PhotoSet'
 import { Cover } from './Cover'
 import { WeChat } from './WeChat'
@@ -61,7 +62,11 @@ function Help() {
         <ol>
           <li>点「导入」，粘贴原稿或选择 DOCX、Markdown、TXT、HTML 文件。点「排版并新建」保留原稿。</li>
           <li>打开「一键备稿」可按段配免署名图、补齐封面和摘要。预览里的文字可直接点选改判。</li>
-          <li>左侧点模板更换全文样式，选中段落后点「样式」调整局部。鼠标移到段落左侧可拖动、收藏和复制。</li>
+          <li>
+            打开「模板 →
+            用本文试排」，点「并排对比」，看同一段在不同模板里的效果。选好后检查标题卡、正文重点、相框与章节分隔，再点「应用到全文」。
+          </li>
+          <li>点选段落后打开「局部样式」可单独加框或取消卡片。鼠标移到段落左侧可拖动、收藏和复制。</li>
           <li>
             点「预览」检查手机断行。点「复制到公众号」，在微信公众平台新建图文，粘贴到正文。右上角下拉菜单可单独复制标题。
           </li>
@@ -155,6 +160,9 @@ function Help() {
 export function Dialogs({ modal }: { modal: ModalName }) {
   if (modal?.startsWith('edition:')) return <EditionDialog initial={modal.slice(8)} />
   switch (modal) {
+    case 'tryLayout':
+    case 'tryLayoutKeep':
+      return <LayoutTrial preserve={modal === 'tryLayoutKeep'} />
     case 'capture':
       return <NewTemplate capture />
     case 'webPhotos':

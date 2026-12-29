@@ -1,12 +1,15 @@
+import { arrange, type Block, type Slot, type Feature } from './arrangement.ts'
 import type { Node } from '../content/article.ts'
 import {
   bodyCards,
+  byTheme,
   clamp,
   frames,
   headings,
   hex,
   mix,
   pick,
+  rules,
   titleCards,
   type BodyCard,
   type Frame,
@@ -17,7 +20,7 @@ import {
 
 // Only predefined properties and validated palette values reach the inline styles.
 // These are applied to the editable title as a React style and to the exported h1 as CSS.
-type Paint = Record<string, string>
+export type Paint = Record<string, string>
 export function declarations(paint: Paint) {
   return Object.entries(paint)
     .map(([k, v]) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()) + ':' + v + ';')
@@ -112,7 +115,8 @@ export function titlePaint(kind: TitleCard, ink: string, main = true): Paint {
   }
 }
 
-export type Block = Pick<Node, 'type' | 'attrs'> & { empty?: boolean }
+export { blockSummary } from './arrangement.ts'
+export type { Block } from './arrangement.ts'
 // Only presentation can be replaced by a suite. Leave themed insertions,
 // captions, intentional end marks, links, rich text and image geometry alone.
 export function suiteReset(n: Block) {
@@ -146,16 +150,36 @@ export function inSuite(n: Node): Node {
   const content = contents?.some((item, i) => item !== n.content?.[i]) ? contents : null
   return attrs || content ? { ...n, ...(attrs && { attrs }), ...(content && { content }) } : n
 }
-export type Flow = {
+// Only these presentation fields can be adjusted in a trial. Apply this same
+// patch to the preview and the editor transaction, never re-import trial HTML.
+export function trialPatch(n: Block, choice?: string) {
+  if (!choice || n.attrs?.pcBand) return
+  if (n.type === 'paragraph' && n.attrs?.variant !== 'caption' && Object.hasOwn(bodyCards, choice))
+    return { card: choice, paper: null, pad: null, variant: null }
+  if (n.type === 'heading' && Object.hasOwn(titleCards, choice))
+    return { card: choice, paper: null, pad: null }
+  if ((n.type === 'image' || n.type === 'photoSet') && Object.hasOwn(frames, choice)) return { frame: choice }
+  if (n.type === 'horizontalRule' && Object.hasOwn(rules, choice)) return { variant: choice }
+}
+export function trialRows(rows: Node[], keep: boolean, choices: ReadonlyMap<number, string>) {
+  return rows.map((n, i) => {
+    const base = keep ? n : inSuite(n)
+    const patch = trialPatch(base, choices.get(i))
+    return patch ? { ...base, attrs: { ...base.attrs, ...patch } } : base
+  })
+}
+export type Flow = Slot & {
+  motif?: Feature
   previous?: boolean
   next?: boolean
   above?: boolean
   below?: boolean
   starts?: boolean
 }
-export function bodyStyle(n: Block, s: Layout): BodyCard {
+export function bodyStyle(n: Block, s: Layout, flow: Slot = {}): BodyCard {
   if (n.type !== 'paragraph') return 'none'
-  return pick(n.attrs?.card, bodyCards, n.attrs?.variant || n.attrs?.pcBand ? 'none' : s.bodyCard)
+  const card = s.bodyMode === 'all' || (s.bodyMode === 'smart' && flow.feature)
+  return pick(n.attrs?.card, bodyCards, card && !n.attrs?.variant && !n.attrs?.pcBand ? s.bodyCard : 'none')
 }
 export function headingStyleCard(n: Block, s: Layout): TitleCard {
   return pick(n.attrs?.card, titleCards, n.attrs?.level === 1 ? s.titleCard : s.chapterCard)
@@ -163,22 +187,19 @@ export function headingStyleCard(n: Block, s: Layout): TitleCard {
 export function frameOf(n: Block, s: Layout): Frame {
   return pick(n.attrs?.frame, frames, s.imageFrame)
 }
-export function blockSummary(n: Node): Block {
-  return {
-    type: n.type,
-    attrs: n.attrs,
-    empty: (n.type === 'paragraph' || n.type === 'heading') && !n.content?.length,
-  }
-}
 // A connected card is a visual run, never a new document node. This keeps
 // editor positions, AI source rows, review annotations and plain text stable.
 export function flowFor(blocks: Block[], s: Layout): Flow[] {
-  const connected = (a?: Block, b?: Block) => {
+  const slots = arrange(blocks, s)
+  const connected = (i: number) => {
+    const a = blocks[i],
+      b = blocks[i + 1]
     if (!a || !b || a.empty || b.empty || a.type !== 'paragraph' || b.type !== 'paragraph') return false
-    const style = bodyStyle(a, s)
+    if (slots[i].group !== slots[i + 1].group) return false
+    const style = bodyStyle(a, s, slots[i])
     return (
       style !== 'none' &&
-      style === bodyStyle(b, s) &&
+      style === bodyStyle(b, s, slots[i + 1]) &&
       (a.attrs?.card ?? null) === (b.attrs?.card ?? null) &&
       (a.attrs?.paper ?? null) === (b.attrs?.paper ?? null) &&
       !a.attrs?.pcBand &&
@@ -187,13 +208,18 @@ export function flowFor(blocks: Block[], s: Layout): Flow[] {
   }
   const chapters = s.transition === 'all' || s.transition === 'chapters'
   const titles = s.transition === 'all' || s.transition === 'titles'
+  const automatic = s.ornaments && s.rule === byTheme(s.theme).settings.rule
   const content = (b?: Block) =>
     !!b && !b.empty && !b.attrs?.pcBand && b.type !== 'horizontalRule' && b.type !== 'heading'
   return blocks.map((b, i) => {
     const heading = b.type === 'heading' && !b.empty && !b.attrs?.pcBand
+    const next = blocks[i + 1]
+    const follows = next?.type === 'image' && !next.attrs?.pcBand ? i + 2 : i + 1
     return {
-      previous: connected(blocks[i - 1], b),
-      next: connected(b, blocks[i + 1]),
+      ...slots[i],
+      motif: automatic && heading ? slots[follows]?.feature : undefined,
+      previous: connected(i - 1),
+      next: connected(i),
       starts: i === 0 || blocks[i - 1].type === 'horizontalRule',
       above: chapters && heading && (b.attrs?.level ?? 2) <= 2 && content(blocks[i - 1]),
       below:
@@ -247,7 +273,7 @@ export function bodyPaint(style: BodyCard, s: Layout): Paint {
   }
 }
 export function bodyCardCss(n: Block, s: Layout, flow: Flow, gap: number) {
-  const style = bodyStyle(n, s)
+  const style = bodyStyle(n, s, flow)
   if (style === 'none') return ''
   const { previous, next } = flow
   const pad = clamp(n.attrs?.pad, 0, 60, 14)
@@ -259,7 +285,7 @@ export function bodyCardCss(n: Block, s: Layout, flow: Flow, gap: number) {
     'px ' +
     (n.attrs?.pad == null ? 17 : pad) +
     'px ' +
-    (next ? gap : pad) +
+    (next ? (flow.feature ? 6 : gap) : pad) +
     'px;' +
     (previous ? 'border-top-width:0;border-top-left-radius:0;border-top-right-radius:0;' : '') +
     (next
@@ -330,7 +356,7 @@ export function framePaint(kind: Frame, accent: string, compact = false): Paint 
 
 // The transitions are made of inline borders and fills. No SVG, pseudo elements,
 // external fonts or extra characters in the article or clipboard text.
-export function motif(rule: Rule, accent: string) {
+export function motif(rule: Rule, accent: string, feature?: Feature) {
   const c = hex(accent),
     soft = mix(c, 0.38),
     mid = mix(c, 0.65)
@@ -341,6 +367,35 @@ export function motif(rule: Rule, accent: string) {
     'width:' + w + ';border-top:' + thick + 'px ' + style + ' ' + color + ';'
   const pair = (a: string, b: string, gap = 3) => span(a + 'margin-right:' + gap + 'px;') + span(b)
   const triple = (a: string, b: string, gap = 4) => span(a) + span(b + 'margin:0 ' + gap + 'px;') + span(a)
+  // The opening content of a chapter informs its small divider. Never insert
+  // labels, generated copy or icons into selectable text.
+  if (feature === 'metric')
+    return [5, 9, 6, 11]
+      .map((h, i) =>
+        span(
+          'width:3px;margin:0 2px;vertical-align:bottom;height:' +
+            h +
+            'px;background-color:' +
+            (i % 2 ? c : mid) +
+            ';',
+        ),
+      )
+      .join('')
+  if (feature === 'answer')
+    return pair(
+      'width:13px;height:9px;background-color:' + c + ';border-radius:5px 5px 5px 0;',
+      'width:10px;height:7px;background-color:' + soft + ';border-radius:5px 5px 0 5px;margin-top:4px;',
+    )
+  if (feature === 'schedule' || feature === 'steps')
+    return (
+      span(dot(6, '50%')) +
+      span(line('25px', mid, 'dashed')) +
+      span(dot(6, '50%', soft)) +
+      span(line('25px', mid, 'dashed')) +
+      span(dot(6, '50%'))
+    )
+  if (feature === 'facts') return triple(dot(5, '50%', mid), line('42px', c, 'dashed', 2))
+  if (feature === 'summary') return pair(line('27px', c, 'solid', 3), line('13px', mid, 'solid', 3), 4)
   function mark() {
     switch (rule) {
       case 'sprig':
@@ -393,12 +448,17 @@ export function motif(rule: Rule, accent: string) {
   return span(bar + 'margin-right:9px;') + center + span(bar + 'margin-left:9px;')
 }
 
-export function transitionMarkup(s: Layout, kind: 'above' | 'below' | 'title', heading?: Block) {
+export function transitionMarkup(
+  s: Layout,
+  kind: 'above' | 'below' | 'title',
+  heading?: Block,
+  feature?: Feature,
+) {
   const c = hex(s.accent)
   if (kind === 'above')
     return (
       '<span style="display:block;line-height:0;font-size:0;text-align:center;margin:25px 0 17px;">' +
-      motif(s.rule, c) +
+      motif(s.rule, c, feature) +
       '</span>'
     )
   const footer = kind === 'title'

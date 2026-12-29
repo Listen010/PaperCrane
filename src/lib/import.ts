@@ -106,6 +106,7 @@ export function cleanTree(schema: Schema, raw: Node, offline = false) {
   return doc.toJSON() as Node
 }
 function sanitize(html: string, allowStyles = false, images?: Map<string, string>) {
+  const standalone = !allowStyles && !!exportHead(html)
   const cleaned = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: [
       'p',
@@ -156,6 +157,7 @@ function sanitize(html: string, allowStyles = false, images?: Map<string, string
       'start',
       'colspan',
       'rowspan',
+      ...(standalone ? ['data-pc-decoration'] : []),
       ...(allowStyles
         ? [
             'style',
@@ -175,6 +177,24 @@ function sanitize(html: string, allowStyles = false, images?: Map<string, string
     RETURN_DOM_FRAGMENT: true,
   })
   if (!cleaned) throw Error('没有可用的文章内容')
+  if (standalone) {
+    // Strip exactly the unedited, generated text at its original heading edge.
+    // Do not guess from "01" or punctuation in a hand-written heading.
+    // Check both edges before removing either one, including on empty headings.
+    const marks = [...cleaned.querySelectorAll('span[data-pc-decoration]')].filter((el) => {
+      const heading = el.parentElement
+      if (!heading || !/^H[1-6]$/.test(heading.tagName) || el.childElementCount) return false
+      const mark = el.getAttribute('data-pc-decoration')
+      const label = el.textContent ?? ''
+      return (
+        (el === heading.firstChild &&
+          mark === 'before-' + label &&
+          /^[「—●A-Z0-9一二三四五六七八九十、]+$/.test(label)) ||
+        (el === heading.lastChild && mark === 'after-' + label && /^[」—]$/.test(label))
+      )
+    })
+    marks.forEach((mark) => mark.remove())
+  }
   for (const el of cleaned.querySelectorAll('[style]')) {
     const node = el as HTMLElement
     const safe = [
@@ -255,9 +275,13 @@ export function hasMarkdown(value: string) {
     value,
   )
 }
+function headingIndex(blocks: Node[]) {
+  return blocks[0]?.type === 'image' && blocks[1]?.type === 'heading' && blocks[1].attrs?.level === 1 ? 1 : 0
+}
 export function articleFromBody(body: Node, settings: Layout, firstLine = true, fallback = ''): Article {
   const blocks = [...(body.content ?? [])],
-    first = blocks[0]
+    index = headingIndex(blocks),
+    first = blocks[index]
   let title = ''
   if (
     firstLine &&
@@ -265,12 +289,53 @@ export function articleFromBody(body: Node, settings: Layout, firstLine = true, 
     ['paragraph', 'heading'].includes(first.type ?? '') &&
     blocks.length > 1 &&
     nodeText(first).trim().length > 0 &&
-    nodeText(first).length <= 120
+    nodeText(first).length <= (first.type === 'heading' && first.attrs?.level === 1 ? 300 : 120)
   ) {
     title = nodeText(first).trim()
-    blocks.shift()
+    blocks.splice(index, 1)
   }
   return { ...blank(), title: title || fallback.slice(0, 150), body: bodyOf(blocks), settings }
+}
+function exportHead(source: string) {
+  return source
+    .slice(0, 5000)
+    .match(
+      /<meta name="generator" content="PaperCrane"><meta name="author" content="[^"<>]*"><meta name="papercrane-date" content="[^"<>]*"><title>[^<]*<\/title>/,
+    )
+}
+// Standalone exports preserve a visible byline in plain text. Only consume it
+// when it exactly matches the exported fields and is in its expected position.
+// Never treat a date-like paragraph or a third-party author's name as metadata.
+function exportedArticle(source: string, body: Node, settings: Layout): Article | undefined {
+  const marker = exportHead(source)
+  if (!marker) return
+  const head = new DOMParser().parseFromString(marker[0], 'text/html').head
+  const field = (name: string) =>
+    head.querySelector<HTMLMetaElement>('meta[name="' + name + '"]')?.content ?? ''
+  const title = head.querySelector('title')?.textContent ?? ''
+  const author = field('author')
+  const date = field('papercrane-date')
+  if (title.length > 300 || author.length > 80 || date.length > 40) return
+  const blocks = [...(body.content ?? [])]
+  const index = title ? headingIndex(blocks) : 0
+  const visible = (s: string) => s.replace(/[ \r\n\t]+/g, ' ').trim()
+  if (title) {
+    const heading = blocks[index]
+    if (
+      heading?.type !== 'heading' ||
+      heading.attrs?.level !== 1 ||
+      visible(nodeText(heading)) !== visible(title)
+    )
+      return
+    blocks.splice(index, 1)
+  }
+  const line = [author, date].filter(Boolean).join('　')
+  if (line) {
+    const byline = blocks[index]
+    if (byline?.type !== 'paragraph' || visible(nodeText(byline)) !== visible(line)) return
+    blocks.splice(index, 1)
+  }
+  return { ...blank(), settings, title, author, date, body: bodyOf(blocks) }
 }
 export async function importArticle(schema: Schema, file: File, settings: Layout): Promise<Article> {
   if (file.size > 24 * 1024 * 1024) throw Error('文件超过 24 MB，请压缩后导入')
@@ -310,8 +375,12 @@ export async function importArticle(schema: Schema, file: File, settings: Layout
     if (!['md', 'markdown', 'html', 'htm', 'txt'].includes(ext ?? ''))
       throw Error('请使用 DOCX、Markdown、TXT、HTML 或纸鹤 JSON 文件')
     body = fromText(schema, source, ext === 'txt' ? 'text' : ext?.startsWith('htm') ? 'html' : 'markdown')
+    if (ext === 'html' || ext === 'htm') {
+      const exported = exportedArticle(source, body, settings)
+      if (exported) return exported
+    }
   }
-  const first = body.content?.[0]
+  const first = body.content?.[headingIndex(body.content ?? [])]
   const title = nodeText(first ?? {})
   const promote =
     (first?.type === 'heading' && first.attrs?.level === 1) ||

@@ -318,3 +318,91 @@ test('a kitchen experiment, contact instructions and a queue cannot turn into un
   )
   assert.match(picks('山顶航拍', para('我们让无人机飞到山顶。')).join(' '), /无人机/)
 })
+
+test('CC0 training photos follow the subject and do not drift to unrelated fallbacks on later trials', () => {
+  const filter = { cc0: true, noCredit: true }
+  const doc = article(
+    '一台智能机器人怎样学会抓取',
+    titleNode('01 采集训练数据'),
+    para('实验室里，工程师用相机记录机械臂抓取水杯的过程，为机器人采集训练数据。'),
+    titleNode('02 训练人工智能模型'),
+    para('程序员在电脑上编写 Python 代码，训练机器学习模型，并在服务器上验证推理速度。'),
+    titleNode('03 从仿真到机械臂'),
+    para('让机器人重复抓取动作。机械臂根据视觉反馈调整轨迹，再将水杯放回桌上。'),
+  )
+  const picks = matchArticle(doc, localCards, filter)
+  assert.deepEqual(
+    picks.map((p) => p.after),
+    [3, 5],
+  )
+  assert.match(picks[0].choices[0].card.label, /主板|代码|编程/)
+  assert.match(picks[1].choices[0].card.label, /机械|机器人/)
+  for (const p of picks)
+    for (const c of p.choices) {
+      assert.equal(c.card.source.license, 'CC0')
+      assert.doesNotMatch(c.card.label, /网球|篮球|舞蹈|屏幕旁的模型/)
+    }
+  const placed = placeImages(
+    doc,
+    picks.map((p) => ({ after: p.after, card: p.choices[0].card, src: 'data:image/jpeg;base64,AAAA' })),
+  )
+  assert.deepEqual(matchArticle(placed, localCards, filter), [])
+  assert.deepEqual(
+    matchArticle(article('训练与练习', para('今天的训练已经结束，明天继续训练。')), localCards, filter),
+    [],
+  )
+  for (const line of ['同学们每天完成一道练习题，训练解题能力。', '在康复师帮助下完成康复训练。']) {
+    const plan = matchArticle(article('训练计划', para(line)), localCards, filter)
+    for (const p of plan) for (const c of p.choices) assert.doesNotMatch(c.card.label, /网球|篮球|舞蹈/)
+  }
+})
+
+test('named sports, performing arts, animal subjects and physical models retain concrete matches', () => {
+  const cases = [
+    ['田径训练计划', '运动员争取在田径场完成两组接力跑训练。', /跑道|跑步|终点/],
+    ['游泳训练', '教练和同学在泳池训练换气。', /泳池/],
+    ['篮球训练', '教练带着队员们进行篮球传球训练。', /篮球/],
+    ['网球训练', '今晚在球场训练，记得带球拍。', /网球/],
+    ['舞蹈训练', '舞蹈老师带着同学练习芭蕾动作。', /舞蹈/],
+    ['企鹅如何游泳', '小企鹅在水中游泳。', /企鹅/],
+    ['模型展示', '学生们带来自己设计的手工飞机模型。', /模型/],
+  ] as const
+  for (const [heading, body, expected] of cases) {
+    const plan = matchArticle(article('本周见闻', titleNode(heading), para(body)), localCards, {
+      cc0: true,
+      noCredit: true,
+    })
+    assert.match(plan[0]?.choices[0].card.label ?? '', expected, heading)
+    if (heading === '游泳训练') assert.ok(plan[0].choices.every((c) => !c.card.tags.includes('企鹅')))
+  }
+})
+
+test('reopening a short unheaded article does not fill the paragraphs either side of an existing photo', () => {
+  const doc = article(
+    '我的第一天上班',
+    para('今天是第一次到公司报到。我走进办公室，碰到一群戴着工牌的同事。'),
+    para('上午的人事培训结束后，我们在会议室讨论下周活动的准备工作。'),
+    para('中午和同事在食堂吃完午饭，到公司旁边的咖啡馆坐了一会儿。'),
+    para('回到工位，打开电脑查看邮件，整理工作材料。'),
+  )
+  const filter = { cc0: true, noCredit: true }
+  const plan = matchArticle(doc, localCards, filter)
+  assert.deepEqual(
+    plan.map((p) => p.after),
+    [1],
+  )
+  const placed = placeImages(doc, [
+    { after: 1, card: plan[0].choices[0].card, src: 'data:image/jpeg;base64,AAAA' },
+  ])
+  assert.deepEqual(matchArticle(placed, localCards, filter), [])
+  const next = article(
+    doc.title,
+    ...placed.body.content!,
+    titleNode('下班后去跑步'),
+    para('参加跑团的马拉松训练。'),
+  )
+  assert.deepEqual(
+    matchArticle(next, localCards, filter).map((p) => p.after),
+    [6],
+  )
+})

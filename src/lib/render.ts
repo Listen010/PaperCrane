@@ -12,6 +12,7 @@ import { nodeText, safeImage, safeLink, type Article, type Node } from '../conte
 import { clamp, cleanSettings, hex, mix, type Layout } from '../content/themes.ts'
 import { photoOptions, captionOf, focusAt, photoRows } from './photos.ts'
 import { documentCss, metaCss, nodeStyle, titleCss, type Ornament } from './styles.ts'
+import { masthead, headlineSize, featureAccent } from './direction.ts'
 import {
   afterTitle,
   blockSummary,
@@ -31,7 +32,14 @@ export const escapeHtml = (s: string) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 const css = (s: string) => (s ? ' style="' + escapeHtml(s) + '"' : '')
-const deco = (d?: Ornament) => (d ? '<span' + css(d.style) + '>' + escapeHtml(d.text) + '</span>' : '')
+// Only a saved HTML document needs a way to distinguish a generated chapter
+// label from an author's own number or punctuation when it is opened again.
+function deco(d: Ornament | undefined, edge?: 'before' | 'after') {
+  if (!d) return ''
+  const label = escapeHtml(d.text)
+  const mark = edge ? ' data-pc-decoration="' + edge + '-' + label + '"' : ''
+  return '<span' + mark + css(d.style) + '>' + label + '</span>'
+}
 export function colorValue(value: unknown, base: string): string {
   if (typeof value !== 'string') return base
   const match = value.match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/)
@@ -98,6 +106,7 @@ function inline(node: Node, s: Layout, code: boolean, boldInk: string) {
 }
 export type RenderOptions = {
   header?: boolean
+  standalone?: boolean
   review?: boolean
   editable?: ReadonlyMap<Node, number>
   images?: Map<string, string>
@@ -286,48 +295,72 @@ export function render(a: Article, opts: RenderOptions = {}) {
       n.type === 'heading'
         ? 'inherit'
         : boldInk
+    const accent = flow?.feature && featureAccent(s, flow, n)
+    let pos = 0
     let inner = (n.content ?? [])
-      .map((x) =>
-        walk(x, depth + 1, n.type, grid || (n.type === 'table' && n.attrs?.variant === 'grid'), ink),
-      )
+      .map((x) => {
+        if (accent && x.text) {
+          const from = Math.max(0, accent.from - pos),
+            to = Math.min(x.text.length, accent.to - pos)
+          pos += x.text.length
+          if (to > from) {
+            const segment = (text: string) => inline({ type: 'text', text }, s, false, ink)
+            return (
+              segment(x.text.slice(0, from)) +
+              '<span' +
+              css(accent.style) +
+              '>' +
+              segment(x.text.slice(from, to)) +
+              '</span>' +
+              segment(x.text.slice(to))
+            )
+          }
+        }
+        return walk(x, depth + 1, n.type, grid || (n.type === 'table' && n.attrs?.variant === 'grid'), ink)
+      })
       .join('')
     if (n.type === 'paragraph' && !inner) inner = '<br>'
     if (n.type === 'table') inner = '<tbody>' + inner + '</tbody>'
     if (n.type === 'codeBlock') inner = '<code>' + inner + '</code>'
     if (d.rule !== undefined) inner = escapeHtml(d.rule)
     if (d.ornament) inner = d.ornament
-    return (
-      '<' + d.tag + attrs + css(d.css) + '>' + deco(d.before) + inner + deco(d.after) + '</' + d.tag + '>'
-    )
+    const mark = opts.standalone && n.type === 'heading'
+    const before = deco(d.before, mark ? 'before' : undefined)
+    const after = deco(d.after, mark ? 'after' : undefined)
+    return `<${d.tag}${attrs}${css(d.css)}>${before}${inner}${after}</${d.tag}>`
   }
   const blocks = a.body.content ?? []
   const summary = blocks.map(blockSummary)
   const flow = flowFor(summary, s)
+  const photoFirst = !!(opts.header && a.title && flow[0]?.photoFirst)
+  const tail = !!a.title && afterTitle(s, summary[photoFirst ? 1 : 0])
   let header = ''
   if (opts.header) {
     if (a.title)
       header =
         '<h1' +
-        css(titleCss(s) + 'font-size:' + (opts.titleSize ?? 24) + 'px;') +
+        css(titleCss(s) + 'font-size:' + headlineSize(s, opts.titleSize) + 'px;') +
         '>' +
+        masthead(s) +
         escapeHtml(a.title) +
         '</h1>'
     if (a.author || a.date)
       header +=
         '<p' +
-        css(metaCss(s) + (a.title && afterTitle(s, summary[0]) ? 'margin-bottom:12px;' : '')) +
+        css(metaCss(s) + (tail ? 'margin-bottom:12px;' : '')) +
         '>' +
         [a.author, a.date].filter(Boolean).map(escapeHtml).join('　') +
         '</p>'
-    if (a.title && afterTitle(s, summary[0])) header += transitionMarkup(s, 'title')
+    if (tail) header += transitionMarkup(s, 'title')
   }
   const body = blocks
     .map((n, i) => {
       const html = walk(n, 0, '', false, s.accent, flow[i])
       const annotated = opts.review ? html.replace(/^<([a-z0-9]+)/, '<$1 data-annotation="' + i + '"') : html
       return (
-        (flow[i].above ? transitionMarkup(s, 'above') : '') +
+        (flow[i].above ? transitionMarkup(s, 'above', n, flow[i].motif) : '') +
         annotated +
+        (photoFirst && i === 0 ? header : '') +
         (flow[i].below ? transitionMarkup(s, 'below', n) : '')
       )
     })
@@ -336,7 +369,7 @@ export function render(a: Article, opts: RenderOptions = {}) {
     '<section' +
     css(documentCss(s)) +
     '>' +
-    header +
+    (photoFirst ? '' : header) +
     body +
     (a.cover ? attribution(a.coverCredits, true) : '') +
     '</section>'
@@ -344,12 +377,17 @@ export function render(a: Article, opts: RenderOptions = {}) {
 }
 export function htmlDocument(a: Article, images: Map<string, string>, expandSwipe = false) {
   return (
-    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="generator" content="PaperCrane"><meta name="author" content="' +
+    escapeHtml(a.author) +
+    '"><meta name="papercrane-date" content="' +
+    escapeHtml(a.date) +
+    '"><title>' +
     escapeHtml(a.title) +
     '</title><body style="max-width:680px;margin:0 auto;padding:28px 20px;background:' +
     hex(a.settings.page, '#ffffff') +
     '">' +
-    render(a, { header: true, images, expandSwipe }) +
+    render(a, { header: true, images, expandSwipe, standalone: true }) +
     '</body></html>'
   )
 }

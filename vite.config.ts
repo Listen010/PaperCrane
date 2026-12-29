@@ -18,6 +18,8 @@ export default defineConfig({
             { name: 'graphics', test: /[\\/]src[\\/]inspiration[\\/](glyphs|legal)\.ts$/ },
             { name: 'editorial', test: /[\\/]src[\\/]inspiration[\\/]editorialCatalog\.ts$/ },
             { name: 'calendar', test: /[\\/]node_modules[\\/]lunar-typescript[\\/]/ },
+            // A new layout can ship without invalidating the cached editor engine.
+            { name: 'editor', test: /[\\/]node_modules[\\/](@tiptap|prosemirror-[^\\/]+)[\\/]/ },
             { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
           ],
         },

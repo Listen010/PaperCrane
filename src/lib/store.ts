@@ -160,7 +160,7 @@ export const store = {
     )
   },
   async version(id: string, v: number): Promise<Article> {
-    if (!browserOnly) return request('drafts/' + id + '/versions/' + v)
+    if (!browserOnly) return normalize(await request<Article>('drafts/' + id + '/versions/' + v))
     const item: Snapshot | undefined = ((await (await db).get('checkpoints', id)) ?? []).find(
       (entry: Snapshot) => entry.id === v,
     )

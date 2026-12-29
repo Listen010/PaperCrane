@@ -1,0 +1,229 @@
+.dialog-head .trial-compare-entry {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 8px;
+  font-weight: 550;
+  padding: 8px 11px;
+  font-size: 13px;
+  margin-left: auto;
+  margin-right: 10px;
+  color: var(--accent-dark);
+  background: var(--active);
+}
+.trial-compare-entry:hover {
+  background: #e7e3ff;
+}
+.layout-compare .dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 13px 21px 14px;
+  overflow: hidden;
+  height: min(815px, 81dvh);
+  background: #f5f6fa;
+}
+.compare-toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.compare-toolbar button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  color: #585f70;
+}
+.compare-toolbar button:hover,
+.compare-toolbar button[aria-pressed='true'] {
+  background: var(--active);
+  color: var(--accent-dark);
+  border-color: #d3cdfa;
+}
+.compare-toolbar small {
+  font-size: 11px;
+}
+.compare-toolbar .compare-next {
+  margin-left: auto;
+  color: var(--accent-dark);
+}
+.compare-grid {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+.compare-column:not([hidden]) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.compare-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  color: #272d40;
+}
+.compare-label > .select {
+  flex: 1;
+  max-width: 210px;
+}
+.compare-label strong,
+.compare-label select {
+  font-weight: 600;
+  font-size: 16px;
+  text-align: center;
+}
+.compare-label select {
+  height: 35px;
+  background: white;
+}
+.compare-kind {
+  text-align: center;
+  color: #6a7183;
+  font-size: 12px;
+  margin: 6px 0 12px;
+}
+.compare-paper {
+  min-height: 0;
+  flex: 1;
+  border-radius: 11px;
+  background: white;
+  box-shadow:
+    0 1px 6px #0d29440b,
+    0 0 0 1px #e5e6ee;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-bottom: 13px;
+}
+.compare-paper:focus-visible {
+  outline: 2px solid #8675f6;
+}
+.compare-paper > div {
+  min-height: 100%;
+  padding: 21px 16px 14px;
+  max-width: 385px;
+  margin: 0 auto;
+  zoom: var(--fit, 1);
+}
+.compare-paper [data-annotation],
+.compare-paper a {
+  cursor: pointer;
+}
+.compare-paper [data-annotation]:hover {
+  outline: 1px dashed #8a77e6;
+  outline-offset: 2px;
+}
+.compare-paper .aligned {
+  outline: 2px solid #9984ed;
+  outline-offset: 3px;
+}
+.layout-compare .compare-tip {
+  color: #64697d;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  margin: 0;
+}
+@media (max-width: 940px) {
+  .layout-compare .dialog-body {
+    padding-inline: 14px;
+  }
+  .compare-label .icon-btn {
+    flex: none;
+  }
+  .compare-label > .select {
+    min-width: 0;
+  }
+  .compare-grid {
+    gap: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .layout-compare .dialog-body {
+    height: 100dvh;
+    gap: 10px;
+    padding: 10px;
+  }
+  .dialog-head .trial-compare-entry {
+    font-size: 12px;
+    padding: 7px 9px;
+    margin-right: 4px;
+  }
+  .compare-grid {
+    gap: 9px;
+  }
+  .compare-toolbar {
+    gap: 4px;
+  }
+  .compare-toolbar button {
+    padding: 7px 8px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .compare-label {
+    gap: 2px;
+    min-height: 30px;
+  }
+  .compare-label strong,
+  .compare-label select {
+    font-size: 13px;
+  }
+  .compare-label select {
+    height: 30px;
+    padding: 0 18px 0 4px;
+  }
+  .compare-label .icon-btn {
+    width: 27px;
+    height: 30px;
+  }
+  .compare-kind {
+    font-size: 11px;
+    margin: 5px 0 9px;
+  }
+  .compare-paper {
+    margin-bottom: 10px;
+    border-radius: 7px;
+  }
+  .compare-column > button {
+    min-width: 0;
+    padding: 7px 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 385px) {
+  .compare-toolbar button {
+    padding: 7px;
+    flex-shrink: 0;
+  }
+  .compare-toolbar small,
+  .compare-next svg {
+    display: none;
+  }
+  .compare-kind {
+    font-size: 10px;
+  }
+}
+@media (max-height: 540px) {
+  .compare-tip,
+  .compare-kind {
+    display: none;
+  }
+  .layout-compare .dialog-body {
+    gap: 6px;
+    padding-block: 7px;
+  }
+  .compare-paper {
+    margin-block: 5px;
+  }
+}

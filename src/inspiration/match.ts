@@ -133,7 +133,7 @@ const concepts = [
   '互联网 网络科技 数字化 信息化 数字经济',
   '手机 智能手机 移动端',
   '芯片 半导体 处理器 集成电路 芯片制造',
-  '人工智能 大模型 ai aigc 生成式ai 智能体 机器学习 深度学习 语言模型 智能算法 神经网络 算力',
+  '人工智能 大模型 ai aigc 生成式ai 智能体 机器学习 深度学习 语言模型 模型训练 模型推理 智能算法 神经网络 算力',
   '机器人 机器狗 智能机器人 具身智能 人形机器人 机械臂',
   '代码 开发者 编程 写代码 程序员 软件开发 软件工程 软件系统 小程序开发 开发者工具 浏览器调试 前端开发 开源 python javascript',
   '版本发布 软件更新 程序更新 系统更新 产品更新 更新日志 新增功能 编程 软件开发 代码',
@@ -270,9 +270,10 @@ for (const group of concepts)
     group.forEach((w) => pool.add(w))
     related.set(term, pool)
   }
-// Very common verbs and adjectives on their own make poor visual anchors.
+// "训练" and "练习" also describe model training, recovery and homework.
+// The scene must be supported by a concrete cue such as 篮球 or 芭蕾.
 const weak = new Set(
-  '生活 工作 温暖 绿色 蓝色 传统 发展 文化 关注 保护 自己 清晰 调整 出发 传统文化 未来 时间 休息 思考 计划 朋友 坚持 记录 运动 健康 科技 创新 旅行 公司 企业 城市 设计 人们 快乐 选择 成长 希望 体验 关系 假期 空间 创意 中国 红色 黄色 色彩 收获 机会 新年 放松 交通 自然 管理 周末 团队 节奏 倒计时 科普 讨论 声音 目标 时代 伙伴 实习期 发布 经验 居民朋友 介绍 读者 热气腾腾 通道 提醒 速度 镜头 产品 日历 地点 时间安排 预约 说明 联系 交流 参与 编辑 夜色 反馈 工具 研发 忙碌 郊外 等待 桌面 楼梯 作者 留言 常见问题 途经 现场'.split(
+  '生活 工作 温暖 绿色 蓝色 传统 发展 文化 关注 保护 自己 清晰 调整 出发 传统文化 未来 时间 休息 思考 计划 朋友 坚持 记录 运动 训练 练习 健康 科技 创新 旅行 公司 企业 城市 设计 人们 快乐 选择 成长 希望 体验 关系 假期 空间 创意 中国 红色 黄色 色彩 收获 机会 新年 放松 交通 自然 管理 周末 团队 节奏 倒计时 科普 讨论 声音 目标 时代 伙伴 实习期 发布 经验 居民朋友 介绍 读者 热气腾腾 通道 提醒 速度 镜头 产品 日历 地点 时间安排 预约 说明 联系 交流 参与 编辑 夜色 反馈 工具 研发 忙碌 郊外 等待 桌面 楼梯 作者 留言 常见问题 途经 现场'.split(
     ' ',
   ),
 )
@@ -423,9 +424,9 @@ function rankSection(
   title: string,
   part: Section,
   dict: ReturnType<typeof makeDictionary>,
-  used: Set<string>,
   filter: PhotoFilter,
   first: boolean,
+  used?: ReadonlySet<string>,
 ) {
   if (logistics.test(part.heading) && !/铁路|地铁|公交|高铁|停车|交通|出行|路线|自驾|旅行/.test(title))
     return []
@@ -469,6 +470,12 @@ function rankSection(
         continue
       if (word === '阅读' && /阅读量|阅读数|阅读时长/.test(text) && !/书籍|读书|书店|书单/.test(headline))
         continue
+      // A scale model is a poor illustration of a statistical or ML model.
+      if (
+        word === '模型' &&
+        /人工智能|机器学习|训练数据|(?:财务|统计|数据|预测|算法|大)模型|模型(?:训练|推理|参数)/.test(context)
+      )
+        continue
       frequency.set(word, (frequency.get(word) ?? 0) + 1)
     }
     for (const [word, count] of frequency) {
@@ -487,7 +494,7 @@ function rankSection(
                   ? 1.8
                   : 0.75
       for (const { card, exact } of entries) {
-        if (used.has(card.key) || !qualifies(card, filter)) continue
+        if (used?.has(card.key) || !qualifies(card, filter)) continue
         if (
           idx === 1 &&
           /^(?:地铁|公交|地铁站|通勤|车站|打车|导航|停车场|码头|港口)$/.test(word) &&
@@ -517,6 +524,12 @@ function rankSection(
         )
           continue
         if (card.tags.includes('宠物') && /机器人|机器狗|机器犬/.test(context) && !/宠物|领养/.test(context))
+          continue
+        if (
+          card.tags.includes('动物') &&
+          /^(?:游泳|游泳池|泳池)$/.test(word) &&
+          !/企鹅|动物|海洋生物|水族馆/.test(context)
+        )
           continue
         if (
           card.tags.includes('水果') &&
@@ -582,7 +595,7 @@ function rankSection(
     if (
       meaningful.length === 1 &&
       !headline.includes(word) &&
-      /^(?:装修|公园|春天|下雨|散步|客厅|早晨|桌面|午后|手机|录音|清晨|夜晚|骑车)$/.test(word) &&
+      /^(?:装修|公园|春天|下雨|散步|客厅|早晨|桌面|午后|手机|录音|清晨|夜晚|骑车|工程师|相机)$/.test(word) &&
       parts[1].indexOf(word) === parts[1].lastIndexOf(word)
     )
       return false
@@ -654,13 +667,17 @@ export function matchArticle(article: Article, cards = localCards, filter: Photo
     dict = dictionary(cards)
   const parts = regions(article)
   const plans = parts
-    .map((part, i) => ({ ...part, choices: rankSection(article.title, part, dict, used, filter, i === 0) }))
+    .map((part, i) => ({ ...part, choices: rankSection(article.title, part, dict, filter, i === 0) }))
     .filter((p) => p.choices.length)
     .sort((a, b) => b.choices[0].score - a.choices[0].score || a.after - b.after)
   const selected: PhotoSlot[] = []
   const topics = new Set<string>()
+  const nodes = article.body.content ?? []
+  const illustrated = (i: number) => !!nodes[i] && !nodes[i].attrs?.pcBand && hasImage(nodes[i])
   for (const p of plans) {
     if (selected.length >= Math.min(6, filter.limit ?? 4)) break
+    // Score against the best eligible match before removing used photos.
+    // Repeated trials cannot promote a previously rejected weak association.
     const picks = p.choices.filter((c) => !used.has(c.card.key) && c.score >= p.choices[0].score * 0.32)
     if (!picks.length) continue
     if (!p.heading && topics.has(picks[0].matches[0])) continue
@@ -671,12 +688,17 @@ export function matchArticle(article: Article, cards = localCards, filter: Photo
       selected.some((s) => s.choices[0].matches.some((term) => picks[0].matches.includes(term)))
     )
       continue
-    if (
-      !p.heading &&
-      p.text.length < 75 &&
-      selected.some((s) => Math.abs(s.after - p.after) <= 1 && s.text.length < 75)
-    )
-      continue
+    if (!p.heading && p.text.length < 75) {
+      // Re-running a trial must keep the same breathing room as the first
+      // pass. A photo inserted after a neighbour is one row past that text.
+      if (
+        illustrated(p.after - 1) ||
+        illustrated(p.after + 1) ||
+        (nodes[p.after + 1]?.type === 'paragraph' && illustrated(p.after + 2))
+      )
+        continue
+      if (selected.some((s) => Math.abs(s.after - p.after) <= 1 && s.text.length < 75)) continue
+    }
     selected.push({ ...p, ...anchor(article, p, picks[0]), choices: picks })
     used.add(picks[0].card.key)
     topics.add(picks[0].matches[0])
@@ -697,9 +719,9 @@ export function matchCovers(article: Article, cards = localCards, filter: PhotoF
     article.title,
     { start: 0, after: 0, text: '', heading: '', caption: '' },
     dictionary(cards),
-    existingPictureKeys(article),
     filter,
     true,
+    existingPictureKeys(article),
   )
   const slots = matchArticle(article, cards, { ...filter, limit: 4 })
   // A letter is a format, and an audience isn't necessarily the subject.

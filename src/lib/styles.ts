@@ -12,6 +12,7 @@ import {
   type Heading,
 } from '../content/themes.ts'
 import { nodeText, type Node } from '../content/article.ts'
+import { mainPaint, chapterPaint, paragraphVoice, inlineComposition } from './direction.ts'
 import {
   bodyCardCss,
   declarations,
@@ -59,7 +60,7 @@ export function titleCss(s: Layout) {
     ';font-family:' +
     fonts[s.titleFont] +
     ';color:#1d2129;margin:0 0 12px;' +
-    declarations(titlePaint(s.titleCard, s.accent))
+    declarations(mainPaint(s))
   )
 }
 export const metaCss = (s: Layout) =>
@@ -185,7 +186,7 @@ export function nodeStyle(
     }
     const card = depth && !a.card ? 'none' : headingStyleCard(node, s)
     const before = depth ? 10 : flow.above || flow.starts ? 0 : level <= 2 ? 28 : 22
-    const paint = titlePaint(card, s.accent, false)
+    const paint = chapterPaint(s, node, titlePaint(card, s.accent, false), depth)
     // The heading variant remains independent of the surrounding title card.
     // Keep its signature bars, numbering and alignment inside a full-width card.
     const edge = card === 'band' ? mix(s.accent, 0.42) : s.accent
@@ -196,7 +197,11 @@ export function nodeStyle(
       paint.borderLeft = '7px solid ' + edge
       paint.borderRight = '7px solid ' + edge
     }
-    if (card !== 'none' && variant === 'flag') {
+    if (
+      card !== 'none' &&
+      variant === 'flag' &&
+      !(s.ornaments && !s.customChapter && s.theme === 'red' && card === 'seal' && !a.variant && !a.card)
+    ) {
       paint.borderLeft = '9px solid ' + edge
       paint.borderRadius = '0 22px 22px 0'
     }
@@ -272,7 +277,15 @@ export function nodeStyle(
         ';padding:10px 4px;color:' +
         accent +
         ';'
-    return { tag: 'p', css: css + cardCss + (a.textAlign ? 'text-align:' + align + ';' : '') + override }
+    return {
+      tag: 'p',
+      css:
+        css +
+        cardCss +
+        (!depth ? paragraphVoice(s, flow, node) : '') +
+        (a.textAlign ? 'text-align:' + align + ';' : '') +
+        override,
+    }
   }
   if (node.type === 'blockquote') {
     const q = pick(v, quotes, s.quote)
@@ -312,7 +325,8 @@ export function nodeStyle(
         'px;border-radius:' +
         clamp(a.corner, 0, 80, s.radius) +
         'px;' +
-        declarations(framePaint(frameOf(node, s), s.accent, !!depth)),
+        declarations(framePaint(frameOf(node, s), s.accent, !!depth)) +
+        inlineComposition(s, flow, true),
     }
   }
   if (node.type === 'horizontalRule') {

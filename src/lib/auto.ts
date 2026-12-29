@@ -12,6 +12,7 @@ import { byTheme, themes, type Layout } from '../content/themes'
 import { roles, probabilities, type Role } from './features'
 import { numbered } from './styles'
 import { inSuite } from './decoration'
+import { blockSummary, factTopic, signal, type Topic } from './arrangement'
 import model from '../content/weights.json'
 
 export type Decision = { index: number; role: Role; keyword?: string; manual?: boolean }
@@ -94,6 +95,14 @@ const cues: Record<string, string[]> = {
   tower: [
     '工作',
     '会议',
+    '开会',
+    '议程',
+    '会议纪要',
+    '参会',
+    '团队',
+    '汇报',
+    '复盘',
+    '协作',
     '企业',
     '集团',
     '集团公司',
@@ -313,10 +322,33 @@ const cues: Record<string, string[]> = {
 export function recommend(a: Article) {
   const title = a.title.toLowerCase(),
     body = nodeText(a.body).slice(0, 12000).toLowerCase()
+  // Structure is useful when the title is generic ("本周速递"). A clear topic
+  // in the title can still outweigh this bounded bonus.
+  const rows = (a.body.content ?? []).slice(0, 180).map(blockSummary)
+  const hints = rows.map((b, i) => signal(b, rows[i - 1], rows[i + 1]))
+  const weight = (k: (typeof hints)[number]) => hints.filter((h) => h === k).length
+  const fields: Partial<Record<Topic, number>> = {}
+  for (let i = 0; i < rows.length; i++) {
+    if (hints[i] !== 'facts') continue
+    const start = i
+    while (hints[i + 1] === 'facts') i++
+    const topic = factTopic(rows.slice(start, i + 1))
+    if (topic) fields[topic] = (fields[topic] ?? 0) + i - start + 1
+  }
+  const forTopic = (kind: Topic) => (fields[kind] ?? 0) * 3
+  const bonus: Record<string, number> = {
+    data: Math.min(8, weight('metric') * 4),
+    orange: Math.min(8, forTopic('event') + weight('schedule') * 2),
+    book: fields.book ? Math.min(8, forTopic('book') + 2) : 0,
+    tea: Math.min(8, forTopic('kitchen')),
+    tower: Math.min(8, forTopic('job')),
+    mint: Math.min(8, forTopic('clinic') + weight('answer') * 4 + (weight('steps') >= 2 ? 5 : 0)),
+    dusk: rows.filter((r) => r.type === 'image' || r.type === 'photoSet').length >= 4 ? 2 : 0,
+  }
   const ranked = themes
     .map((t) => {
       const tokens = cues[t.id] ?? []
-      let score = 0
+      let score = bonus[t.id] ?? 0
       for (const tok of tokens) {
         if (title.includes(tok)) score += 5
         const first = body.indexOf(tok)
@@ -543,12 +575,23 @@ export function localPlan(a: Article): Plan {
   const content = a.body.content ?? [],
     lines = content.map(nodeText)
   const parallel = parallelHeadings(lines, content)
+  const rows = content.map(blockSummary)
+  const signals = rows.map((row, i) => signal(row, rows[i - 1], rows[i + 1]))
   let lastEmphasis = -3
   const blocks = content.flatMap((node, index) => {
     if (node.type !== 'paragraph' || node.attrs?.pcBand || node.attrs?.variant || !lines[index].trim())
       return []
-    const role = parallel.get(index) ?? classify(lines[index], lines[index + 1], lines[index - 1])
-    const keyword = role === 'body' && index - lastEmphasis >= 2 ? keyTerm(lines[index]) : undefined
+    // A label such as “活动时间” is part of the same card as the venue.
+    // Converting just one row to a note or half-bolding the label breaks it.
+    const hint = signals[index]
+    const sequence =
+      (hint === 'steps' || hint === 'schedule') &&
+      (signals[index - 1] === hint || signals[index + 1] === hint)
+    const field = hint === 'facts' || hint === 'metric' || sequence
+    const role: Role = field
+      ? 'body'
+      : (parallel.get(index) ?? classify(lines[index], lines[index + 1], lines[index - 1]))
+    const keyword = role === 'body' && !hint && index - lastEmphasis >= 2 ? keyTerm(lines[index]) : undefined
     if (keyword) lastEmphasis = index
     return [{ index, role, keyword }]
   })
@@ -663,6 +706,8 @@ export function applyPlan(a: Article, plan: Plan, options = standard, layout?: L
       next = { type: 'blockquote', content: [node] }
     } else if ((options.quotes || d.manual) && d.role === 'note') {
       next = { ...node, attrs: { ...node.attrs, variant: 'note' } }
+    } else if (d.manual && d.role === 'body') {
+      next = { ...node, attrs: { ...node.attrs, card: 'none' } }
     } else if (options.emphasis && d.keyword) {
       const marked = boldWithin(node, d.keyword)
       if (marked !== node) emphasis++
@@ -673,6 +718,7 @@ export function applyPlan(a: Article, plan: Plan, options = standard, layout?: L
   })
   const base = layout ?? byTheme(plan.theme).settings
   const settings = { ...base }
+  if (!options.emphasis && settings.bodyMode === 'smart') settings.bodyMode = 'plain'
   if (!options.spacing)
     Object.assign(settings, {
       leading: a.settings.leading,

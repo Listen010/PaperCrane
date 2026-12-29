@@ -86,7 +86,8 @@ test('16 suites change the treatment of the same text and image independently of
     )
     titles.add(titleCss(fixed))
     chapters.add(nodeStyle(titleNode('小节'), fixed).css)
-    cards.add(bodyStyle(para('文本'), fixed))
+    assert.equal(bodyStyle(para('普通文本'), fixed), 'none')
+    cards.add(bodyStyle(para('结论：值得关注'), fixed, { feature: 'summary' }))
     photos.add(nodeStyle(photo, fixed).css)
     const legacy = cleanSettings({ theme: settings.theme })
     for (const key of ['titleCard', 'chapterCard', 'imageFrame', 'bodyCard', 'transition'] as const)
@@ -95,12 +96,13 @@ test('16 suites change the treatment of the same text and image independently of
     assert.equal(plain(b, true), plain(a, true))
     const html = render(b, { header: true })
     assert.match(html, /<h1 style="[^"]*background-color:/)
-    assert.match(html, /<h2 style="[^"]*background-color:/)
+    assert.match(html, /<h2 style="[^"]*font-weight:700;/)
     assert.match(html, /<img [^>]*width:74%;[^>]*border:/)
     assert.doesNotMatch(html, /undefined|NaN|data-position|data-transition|ProseMirror/)
   }
   assert.equal(combinations.size, 16)
-  assert.ok(titles.size >= 7 && chapters.size >= 10 && cards.size >= 8 && photos.size >= 8)
+  assert.equal(titles.size, 16)
+  assert.ok(chapters.size >= 14 && cards.size >= 8 && photos.size >= 8)
 })
 
 test('card joins omit only inner edges and do not group captions, empty lines or independent overrides', () => {
@@ -113,12 +115,13 @@ test('card joins omit only inner edges and do not group captions, empty lines or
     para(''),
     para('空白后'),
   ]
-  const state = positions(rows)
+  const full = { ...defaults, bodyMode: 'all' as const }
+  const state = positions(rows, full)
   assert.deepEqual(
     state.map((r) => [r.previous, r.next]),
     [[false, true], [true, true], [true, false], ...[0, 1, 2, 3].map(() => [false, false])],
   )
-  const css = rows.map((node, i) => nodeStyle(node, defaults, { flow: state[i] }).css)
+  const css = rows.map((node, i) => nodeStyle(node, full, { flow: state[i] }).css)
   assert.match(css[0], /border-bottom-width:0/)
   assert.doesNotMatch(css[0], /border-top-width:0/)
   assert.match(css[1], /border-top-width:0/)
@@ -127,9 +130,9 @@ test('card joins omit only inner edges and do not group captions, empty lines or
   assert.doesNotMatch(css[3], /border:/)
   assert.doesNotMatch(nodeStyle(rows[0], defaults, { depth: 1, inside: 'tableCell' }).css, /border:/)
   rows[1].attrs = { card: 'outline' }
-  assert.equal(positions(rows)[1].previous, false)
+  assert.equal(positions(rows, full)[1].previous, false)
   rows[1].attrs = { card: 'none' }
-  assert.doesNotMatch(nodeStyle(rows[1], defaults).css, /border:/)
+  assert.doesNotMatch(nodeStyle(rows[1], full).css, /border:/)
 })
 
 test('automatic ornaments bridge levels and body without duplicating manual rules or moving review anchors', () => {

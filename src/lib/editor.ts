@@ -15,7 +15,16 @@ import { cleanCredits } from '../inspiration/sources'
 import { renderPhotos } from './render'
 import { captionOf, focusAt, photoOptions, photoLayouts } from './photos'
 import { nodeStyle, type Ornament } from './styles'
-import { flowFor, suiteReset, transitionMarkup, type Block } from './decoration'
+import { featureAccent } from './direction'
+import {
+  blockSummary,
+  flowFor,
+  suiteReset,
+  trialPatch,
+  transitionMarkup,
+  type Block,
+  type Flow,
+} from './decoration'
 import { clamp, defaults, type Layout } from '../content/themes'
 import { safeLink, toDocument, type Meta, type Article, type Node, para, bodyOf } from '../content/article'
 
@@ -133,13 +142,19 @@ function decorate(doc: PMNode) {
   const s: Layout = doc.attrs.settings ?? defaults
   const blocks: Block[] = []
   doc.forEach((n) =>
-    blocks.push({ type: n.type.name, attrs: n.attrs, empty: n.isTextblock && !n.content.size }),
+    blocks.push(n.isTextblock ? blockSummary(n.toJSON()) : { type: n.type.name, attrs: n.attrs }),
   )
   const flow = flowFor(blocks, s)
   // Keep both non-editable marks inside the heading. They must never become
   // selectable rows or change the correspondence between DOM rows and the draft.
-  function transition(pos: number, kind: 'above' | 'below', heading?: Block, gap = 0) {
-    const markup = transitionMarkup(s, kind, heading)
+  function transition(
+    pos: number,
+    kind: 'above' | 'below',
+    heading?: Block,
+    gap = 0,
+    feature?: Flow['motif'],
+  ) {
+    const markup = transitionMarkup(s, kind, heading, feature)
     ornaments.push(
       Decoration.widget(
         pos,
@@ -167,10 +182,17 @@ function decorate(doc: PMNode) {
       const design = nodeStyle(json, s, { index, inside: parent.type.name, depth, grid, flow: context })
       const attrs: Record<string, string> = { style: design.css }
       if (!depth) attrs['data-position'] = String(i)
+      if (context?.feature) {
+        attrs['data-feature'] = context.feature
+        const range = featureAccent(s, context, child.toJSON())
+        if (range)
+          ornaments.push(Decoration.inline(pos + 1 + range.from, pos + 1 + range.to, { style: range.style }))
+      }
+      if (context?.column) attrs['data-composition'] = context.column.kind
       if (context?.above || context?.below) attrs.style += 'position:relative;'
       if (context?.above) {
         attrs.style += 'margin-top:51px;'
-        transition(pos + 1, 'above')
+        transition(pos + 1, 'above', blocks[i], 0, context.motif)
       }
       if (context?.below) {
         const gap = clamp(child.attrs.gap, 0, 64, 10)
@@ -329,14 +351,21 @@ export function updateMeta(editor: Editor, patch: Partial<Meta>, isolate = false
   for (const [k, v] of Object.entries(patch)) tr.setDocAttribute(k, v)
   editor.view.dispatch(tr)
 }
-export function applySuite(editor: Editor, settings: Layout, keepLocal = false) {
+export function applySuite(
+  editor: Editor,
+  settings: Layout,
+  keepLocal = false,
+  choices?: ReadonlyMap<number, string>,
+) {
   const { doc, selection } = editor.state
   const tr = closeHistory(editor.state.tr).setDocAttribute('settings', settings)
-  if (!keepLocal)
-    doc.descendants((n, pos) => {
+  if (!keepLocal || choices?.size)
+    doc.descendants((n, pos, parent, index) => {
       if (!n.isBlock || n.attrs.pcBand) return false
-      const attrs = suiteReset({ type: n.type.name, attrs: n.attrs })
-      if (attrs) tr.setNodeMarkup(pos, undefined, attrs)
+      const block = { type: n.type.name, attrs: n.attrs }
+      const attrs = keepLocal ? undefined : suiteReset(block)
+      const patch = parent === doc ? trialPatch(block, choices?.get(index)) : undefined
+      if (attrs || patch) tr.setNodeMarkup(pos, undefined, { ...(attrs ?? n.attrs), ...patch })
       return ['table', 'tableRow', 'tableHeader', 'tableCell', 'photoSet'].includes(n.type.name)
     })
   if (selection instanceof NodeSelection) tr.setSelection(NodeSelection.create(tr.doc, selection.from))

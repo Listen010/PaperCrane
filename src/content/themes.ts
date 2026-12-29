@@ -97,6 +97,8 @@ export const transitions = {
   titles: '仅标题下方',
   none: '不自动添加',
 }
+export const bodyModes = { smart: '智能重点', plain: '自然正文', all: '全文卡片' }
+export const arrangements = { auto: '按内容组合', side: '优先图文并排', original: '保持原排' }
 export type TitleCard = keyof typeof titleCards
 export type BodyCard = keyof typeof bodyCards
 export type Frame = keyof typeof frames
@@ -120,22 +122,27 @@ function suite(
 const suites = {
   hill: suite('tab', 'cloud', 'outline', 'mat'),
   sea: suite('cap', 'tab', 'rail', 'tint', 'titles'),
-  bloom: suite('pill', 'folio', 'wash', 'instant'),
-  tower: suite('band', 'cap', 'inset', 'keyline'),
+  bloom: suite('pill', 'folio', 'wash', 'instant', 'chapters'),
+  tower: suite('band', 'cap', 'inset', 'keyline', 'chapters'),
   ink: suite('seal', 'folio', 'column', 'double', 'chapters'),
-  orange: suite('poster', 'pill', 'stitch', 'instant'),
-  orbit: suite('band', 'tab', 'rail', 'film'),
+  orange: suite('poster', 'pill', 'stitch', 'instant', 'chapters'),
+  orbit: suite('band', 'tab', 'rail', 'film', 'chapters'),
   dusk: suite('folio', 'cloud', 'inset', 'film', 'titles'),
   paper: suite('folio', 'cap', 'none', 'keyline', 'chapters'),
-  book: suite('ticket', 'tab', 'stitch', 'stamp'),
-  red: suite('band', 'seal', 'letter', 'double'),
+  book: suite('ticket', 'tab', 'stitch', 'stamp', 'chapters'),
+  red: suite('band', 'seal', 'letter', 'double', 'chapters'),
   tea: suite('seal', 'tab', 'outline', 'stamp', 'titles'),
-  mint: suite('cloud', 'pill', 'wash', 'tint'),
+  mint: suite('cloud', 'pill', 'wash', 'tint', 'chapters'),
   data: suite('cap', 'band', 'column', 'mat', 'chapters'),
-  snow: suite('cloud', 'ticket', 'outline', 'instant'),
-  pixel: suite('poster', 'poster', 'shadow', 'print'),
+  snow: suite('cloud', 'ticket', 'outline', 'instant', 'chapters'),
+  pixel: suite('poster', 'poster', 'shadow', 'print', 'chapters'),
 }
 export type Layout = Suite & {
+  bodyMode: keyof typeof bodyModes
+  arrangement: keyof typeof arrangements
+  ornaments: boolean
+  customTitle: boolean
+  customChapter: boolean
   theme: string
   accent: string
   color: string
@@ -171,6 +178,11 @@ export type Theme = {
 }
 export const defaults: Layout = {
   ...suites.hill,
+  bodyMode: 'smart',
+  arrangement: 'auto',
+  ornaments: true,
+  customTitle: false,
+  customChapter: false,
   theme: 'hill',
   accent: '#178368',
   color: '#373d43',
@@ -283,7 +295,16 @@ export const themes: Theme[] = [
     'bracket',
     'center',
     'diamond',
-    { titleFont: 'serif', font: 'serif', leading: 2, inset: 8, radius: 0, titleAlign: 'center' },
+    {
+      titleFont: 'serif',
+      font: 'serif',
+      leading: 2,
+      inset: 8,
+      radius: 0,
+      titleAlign: 'center',
+      page: '#faf9f3',
+      color: '#3f4d46',
+    },
     '水墨 国风 诗词 文艺',
   ),
   theme(
@@ -307,7 +328,7 @@ export const themes: Theme[] = [
     'fill',
     'card',
     'steps',
-    { radius: 10, spacing: 18 },
+    { radius: 10, spacing: 18, page: '#fafaff' },
     '紫色 数码 互联网 产品',
   ),
   theme(
@@ -319,7 +340,15 @@ export const themes: Theme[] = [
     'stroke',
     'bar',
     'short',
-    { font: 'serif', titleFont: 'serif', tracking: 1, radius: 0 },
+    {
+      font: 'serif',
+      titleFont: 'serif',
+      tracking: 1,
+      radius: 0,
+      color: '#4a3b35',
+      page: '#fffaf5',
+      spacing: 21,
+    },
     '夕阳 城市 旅行 文艺',
   ),
   theme(
@@ -331,7 +360,7 @@ export const themes: Theme[] = [
     'classic',
     'bar',
     'hair',
-    { radius: 0, tracking: 0, spacing: 20 },
+    { radius: 0, tracking: 0, spacing: 20, titleFont: 'serif', color: '#24282e' },
     '极简 干货 知识',
   ),
   theme(
@@ -343,7 +372,7 @@ export const themes: Theme[] = [
     'marker',
     'dashed',
     'dots',
-    { radius: 8 },
+    { radius: 8, titleFont: 'serif', leading: 1.94 },
     '学校 知识 读书 学习',
   ),
   theme(
@@ -367,7 +396,16 @@ export const themes: Theme[] = [
     'dot',
     'center',
     'sprig',
-    { font: 'kai', titleFont: 'serif', size: 17, inset: 4, radius: 2 },
+    {
+      font: 'kai',
+      titleFont: 'serif',
+      size: 17,
+      inset: 4,
+      radius: 2,
+      page: '#fcfbf4',
+      color: '#524636',
+      spacing: 22,
+    },
     '秋天 茶道 生活 美食',
   ),
   theme(
@@ -403,7 +441,7 @@ export const themes: Theme[] = [
     'center',
     'bar',
     'star',
-    { titleAlign: 'center', headingSize: 20, tracking: 1 },
+    { titleAlign: 'center', headingSize: 20, tracking: 1, page: '#f6f9fc', titleFont: 'serif', spacing: 20 },
     '冬季 文艺',
   ),
   theme(
@@ -453,6 +491,11 @@ export function cleanSettings(value: Partial<Layout>): Layout {
   const s = byTheme(value.theme || '').settings
   return {
     theme: s.theme,
+    bodyMode: pick(value.bodyMode, bodyModes, s.bodyMode),
+    arrangement: pick(value.arrangement, arrangements, s.arrangement),
+    ornaments: typeof value.ornaments === 'boolean' ? value.ornaments : s.ornaments,
+    customTitle: value.customTitle === true,
+    customChapter: value.customChapter === true,
     titleCard: pick(value.titleCard, titleCards, s.titleCard),
     chapterCard: pick(value.chapterCard, titleCards, s.chapterCard),
     bodyCard: pick(value.bodyCard, bodyCards, s.bodyCard),
